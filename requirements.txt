@@ -1,2 +1,12 @@
-Django>=5.0
+# Backend runtime.
+Django>=6.1,<7.0
+djangorestframework>=3.18
+drf-spectacular>=0.30
+django-cors-headers>=4.9
+# The LLM and mock-service clients, and the two benchmark harnesses.
 httpx>=0.27
+
+# Development + tests.
+pytest>=9.0
+pytest-django>=4.14
+ruff>=0.6

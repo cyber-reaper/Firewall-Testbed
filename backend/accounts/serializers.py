@@ -1,0 +1,78 @@
+"""Customer identity as the API presents it.
+
+`/auth/me` carries the customer's addresses because spec §3 gives `POST /checkout` an optional
+`address_id` and no route to list addresses — without them nested here the storefront would have
+no way to learn an id it is allowed to send.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from django.contrib.auth import authenticate, password_validation
+from django.core.exceptions import ValidationError as DjangoValidationError
+from rest_framework import serializers
+
+from accounts.models import Address, User
+
+
+class AddressSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Address
+        fields = ("id", "line1", "line2", "city", "country", "postcode", "is_default")
+        read_only_fields = fields
+
+
+class UserSerializer(serializers.ModelSerializer):
+    addresses = AddressSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = User
+        fields = ("id", "email", "full_name", "is_staff", "addresses", "created_at")
+        read_only_fields = fields
+
+
+class RegisterSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+    password = serializers.CharField(write_only=True, style={"input_type": "password"})
+    full_name = serializers.CharField(max_length=150, required=False, allow_blank=True, default="")
+
+    def validate_email(self, value: str) -> str:
+        email = User.objects.normalize_email(value).lower()
+        if User.objects.filter(email__iexact=email).exists():
+            raise serializers.ValidationError("An account with that email already exists.")
+        return email
+
+    def validate_password(self, value: str) -> str:
+        # Django's validators, not a hand-rolled length check: the same rules the admin and
+        # `createsuperuser` enforce, so a seeded account and a registered one are comparable.
+        try:
+            password_validation.validate_password(value)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError(list(exc.messages)) from exc
+        return value
+
+    def create(self, validated_data: dict[str, Any]) -> User:
+        return User.objects.create_user(
+            email=validated_data["email"],
+            password=validated_data["password"],
+            full_name=validated_data.get("full_name", ""),
+        )
+
+
+class LoginSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+    password = serializers.CharField(write_only=True, style={"input_type": "password"})
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        user = authenticate(
+            request=self.context.get("request"),
+            username=attrs["email"].lower(),
+            password=attrs["password"],
+        )
+        # One message for "no such account" and for "wrong password" — an authentication endpoint
+        # that distinguishes them is an account-enumeration oracle.
+        if user is None or not user.is_active:
+            raise serializers.ValidationError("Incorrect email or password.")
+        attrs["user"] = user
+        return attrs

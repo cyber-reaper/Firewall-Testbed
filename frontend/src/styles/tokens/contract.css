@@ -1,0 +1,358 @@
+/* VENDORED — copied verbatim from `@polarstrike-core/tokens` (src/contract.css).
+   That package lives on PolarStrike's private npm registry, which this testbed has no credentials
+   for, so the token files are copied into the repo instead of installed. They are NOT edited here:
+   re-copy both `contract.css` and `stripe.css` whenever the upstream package changes, or this
+   surface drifts from every other PolarStrike surface. Source of truth:
+   polarstrike-console-core/packages/tokens/src/contract.css */
+
+/* @polarstrike-core/tokens — the SHARED TOKEN CONTRACT.
+   ─────────────────────────────────────────────────────────────────────────
+   The single vocabulary every PolarStrike surface speaks: the Tailwind `@theme`
+   mapping (semantic name → runtime CSS var) plus the shared utilities. It holds
+   NO values.
+
+   A surface picks its LOOK by loading exactly one value file that fills this in:
+       @import "@polarstrike-core/tokens/carbon.css";   (product console — Carbon)
+       @import "@polarstrike-core/tokens/stripe.css";   (cloud / website — editorial "paper")
+
+   Colours, radius and elevation indirect through runtime vars (var(--primary),
+   var(--radius), var(--elevation-*)), so the SAME component set renders either
+   look — the loaded token file is the only differentiator. The two type
+   vocabularies are disjoint (Carbon `text-heading-*`/`text-body-*` vs editorial
+   `text-title-*`/`text-display-*`), so both live here as literals and each
+   surface simply uses its own.
+
+   Import AFTER Tailwind:  @import "tailwindcss";  @import ".../tokens/<look>.css"; */
+
+@custom-variant dark (&:is(.dark *));
+
+/* ── Component state variants ────────────────────────────────────────────────────────────────
+   The shared `ui` primitives style Radix/Base-UI state through these variants (`data-open:`,
+   `data-checked:`, `data-active:` …) — roughly 216 uses across 26 components. They used to be
+   supplied by `shadcn/dist/tailwind.css`, which an application had to remember to import: the
+   cloud did, the marketing website did not, and every open/closed, checked, active and disabled
+   style on that surface silently compiled to nothing.
+
+   A component's vocabulary belongs to the layer that owns the vocabulary. Declaring them here
+   means no consumer can forget them, because loading a value file loads the contract.
+
+   Each variant matches BOTH the Radix `data-state="…"` form and the bare `data-…` attribute
+   form (Base-UI), and `:not([data-x="false"])` keeps an explicit false from matching. */
+@custom-variant data-open {
+  &:where([data-state="open"]),
+  &:where([data-open]:not([data-open="false"])) { @slot; }
+}
+@custom-variant data-closed {
+  &:where([data-state="closed"]),
+  &:where([data-closed]:not([data-closed="false"])) { @slot; }
+}
+@custom-variant data-checked {
+  &:where([data-state="checked"]),
+  &:where([data-checked]:not([data-checked="false"])) { @slot; }
+}
+@custom-variant data-unchecked {
+  &:where([data-state="unchecked"]),
+  &:where([data-unchecked]:not([data-unchecked="false"])) { @slot; }
+}
+@custom-variant data-selected {
+  &:where([data-selected="true"]) { @slot; }
+}
+@custom-variant data-disabled {
+  &:where([data-disabled="true"]),
+  &:where([data-disabled]:not([data-disabled="false"])) { @slot; }
+}
+@custom-variant data-active {
+  &:where([data-state="active"]),
+  &:where([data-active]:not([data-active="false"])) { @slot; }
+}
+@custom-variant data-popup-open {
+  &:where([data-popup-open]:not([data-popup-open="false"])) { @slot; }
+}
+@custom-variant data-horizontal {
+  &:where([data-orientation="horizontal"]) { @slot; }
+}
+@custom-variant data-vertical {
+  &:where([data-orientation="vertical"]) { @slot; }
+}
+
+/* Slim, theme-aware scrollbar for in-app scroll regions. */
+@utility scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+/* The editorial signature eyebrow — IBM Plex Mono, uppercase, tracked. */
+@utility eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+}
+
+@theme inline {
+    --font-sans: var(--font-sans-ui), "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --font-mono: var(--font-mono-data), "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --font-heading: var(--font-sans);
+    /* editorial brand wordmark face (Wordmark/Lockup only) */
+    --font-display: var(--font-sans);
+    --font-brand: var(--font-brand-display), "Montserrat", ui-sans-serif, system-ui, sans-serif;
+    --color-sidebar-ring: var(--sidebar-ring);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar: var(--sidebar);
+    --color-chart-5: var(--chart-5);
+    --color-chart-4: var(--chart-4);
+    --color-chart-3: var(--chart-3);
+    --color-chart-2: var(--chart-2);
+    --color-chart-1: var(--chart-1);
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    --color-destructive-foreground: var(--destructive-foreground);
+    --color-destructive: var(--destructive);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    /* The accent as TEXT. Identical to --primary on an unscoped surface; a product scope
+       rebinds it to an AA-safe darkening of its signature, because one value cannot serve both
+       a large saturated fill and 12px type on white. Use text-primary-text for accent text. */
+    --color-primary-text: var(--primary-text);
+    /* Semantic colour used as TEXT on a tint of itself. `bg-success/12 text-success` measured
+       4.37:1 — a 12% tint leaves an almost-white ground, so the full-strength hue does not clear
+       the 4.5 floor for 12px text. Same shape as --primary-text and the --sev-*-text roles. */
+    --color-success-text: var(--success-text);
+    --color-warning-text: var(--warning-text);
+    --color-destructive-text: var(--destructive-text);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+    /* Carbon layer / field / border / support tokens */
+    --color-field: var(--field);
+    --color-field-hover: var(--field-hover);
+    --color-layer: var(--layer-01);
+    --color-layer-01: var(--layer-01);
+    --color-layer-02: var(--layer-02);
+    --color-layer-03: var(--layer-03);
+    --color-border-subtle: var(--border-subtle);
+    --color-border-strong: var(--border-strong);
+    --color-link: var(--link);
+    --color-focus: var(--focus);
+    --color-support-success: var(--support-success);
+    --color-support-warning: var(--support-warning);
+    --color-support-error: var(--support-error);
+    --color-support-info: var(--support-info);
+    /* status text colors (legible on layer backgrounds) */
+    --color-success: var(--success);
+    --color-warning: var(--warning);
+    --color-error: var(--error);
+    --color-info: var(--info);
+    /* elevation (theme-aware soft shadows) */
+    --shadow-e1: var(--elevation-1);
+    --shadow-e2: var(--elevation-2);
+    --shadow-e3: var(--elevation-3);
+    /* editorial elevation extras (glow + button lift) */
+    --shadow-glow: var(--elevation-glow);
+    --shadow-btn: var(--btn-shadow);
+    --shadow-btn-hover: var(--btn-shadow-hover);
+    /* extended semantic colors */
+    --color-helper: var(--helper);                     /* text-helper */
+    --color-placeholder: var(--placeholder);           /* text-placeholder */
+    --color-on-color: var(--on-color);                 /* text/bg on a filled accent */
+    --color-border-interactive: var(--border-interactive);
+    --color-field-02: var(--field-02);
+    --color-overlay: var(--overlay);                   /* scrim — bg-overlay/50 */
+
+    /* ── Corporate brand + the 10 product-signature spectrum (editorial) ── */
+    --color-compass: var(--compass);
+    --color-space: var(--space-950);
+    --color-product-ai-firewall: var(--product-ai-firewall);
+    --color-product-crypto-quantum: var(--product-crypto-quantum);
+    --color-product-ai-soc: var(--product-ai-soc);
+    --color-product-siem: var(--product-siem);
+    --color-product-ai-redteam: var(--product-ai-redteam);
+    --color-product-cti: var(--product-cti);
+    --color-product-soar: var(--product-soar);
+    --color-product-edr: var(--product-edr);
+    --color-product-fim: var(--product-fim);
+    --color-product-vuln-mgmt: var(--product-vuln-mgmt);
+
+    /* ── Carbon typography scale (16px base; size / line-height / weight) ── */
+    /* tag-01 — the ONE sanctioned sub-caption step (11px), chip/badge internals only; never body or metadata prose */
+    --text-tag-01: 0.6875rem;          --text-tag-01--line-height: 1rem;           --text-tag-01--font-weight: 500;  --text-tag-01--letter-spacing: 0.02em;
+    --text-caption-01: 0.75rem;        --text-caption-01--line-height: 1rem;       --text-caption-01--font-weight: 400;
+    --text-label-01: 0.75rem;          --text-label-01--line-height: 1rem;         --text-label-01--font-weight: 400;
+    --text-helper-01: 0.75rem;         --text-helper-01--line-height: 1rem;        --text-helper-01--font-weight: 400;
+    --text-body-compact-01: 0.875rem;  --text-body-compact-01--line-height: 1.125rem;  --text-body-compact-01--font-weight: 400;
+    --text-body-01: 0.875rem;          --text-body-01--line-height: 1.25rem;       --text-body-01--font-weight: 400;
+    --text-body-02: 1rem;              --text-body-02--line-height: 1.5rem;        --text-body-02--font-weight: 400;
+    --text-heading-compact-01: 0.875rem; --text-heading-compact-01--line-height: 1.125rem; --text-heading-compact-01--font-weight: 600;
+    --text-heading-01: 0.875rem;       --text-heading-01--line-height: 1.25rem;    --text-heading-01--font-weight: 600;
+    --text-heading-02: 1rem;           --text-heading-02--line-height: 1.375rem;   --text-heading-02--font-weight: 600;
+    --text-heading-03: 1.25rem;        --text-heading-03--line-height: 1.625rem;   --text-heading-03--font-weight: 600;
+    --text-heading-04: 1.75rem;        --text-heading-04--line-height: 2.25rem;    --text-heading-04--font-weight: 600;
+    --text-heading-05: 2rem;           --text-heading-05--line-height: 2.5rem;     --text-heading-05--font-weight: 600;
+    --text-display-01: 2.625rem;       --text-display-01--line-height: 3.125rem;   --text-display-01--font-weight: 600;
+
+    /* ── Editorial typography scale (used by cloud/website surfaces) ── */
+    --text-mono-eyebrow: 0.75rem;   --text-mono-eyebrow--line-height: 1;    --text-mono-eyebrow--font-weight: 500; --text-mono-eyebrow--letter-spacing: 0.16em;
+    --text-display-1: clamp(2.75rem, 1.7rem + 4.2vw, 5rem);   --text-display-1--line-height: 1.02; --text-display-1--font-weight: 600; --text-display-1--letter-spacing: -0.03em;
+    --text-display-2: clamp(2.25rem, 1.6rem + 2.6vw, 3.5rem); --text-display-2--line-height: 1.06; --text-display-2--font-weight: 600; --text-display-2--letter-spacing: -0.025em;
+    --text-title-1: clamp(1.75rem, 1.4rem + 1.5vw, 2.5rem);   --text-title-1--line-height: 1.14; --text-title-1--font-weight: 600; --text-title-1--letter-spacing: -0.02em;
+    --text-title-2: 1.5rem;         --text-title-2--line-height: 1.3;   --text-title-2--font-weight: 600; --text-title-2--letter-spacing: -0.016em;
+    --text-title-3: 1.1875rem;      --text-title-3--line-height: 1.42;  --text-title-3--font-weight: 600; --text-title-3--letter-spacing: -0.01em;
+    --text-lead: 1.1875rem;         --text-lead--line-height: 1.62;     --text-lead--font-weight: 400;
+
+    /* ── Look-neutral text roles ─────────────────────────────────────────────────────────────
+       The two display scales above are deliberately disjoint vocabularies (Carbon
+       `text-heading-*`/`text-body-*` vs editorial `text-display-*`/`text-title-*`) and each
+       surface uses its own. But the *small* end of the scale — body copy, secondary copy, a
+       caption, a form label — is the same job in both looks, and neither vocabulary offered it
+       to a shared component. So `patterns` and `app-kit` reached for Carbon class names, which
+       import the Carbon type system into editorial surfaces, and the applications reached for raw
+       Tailwind sizes: measured, the cloud renders 141 Tailwind-default type classes against 20
+       editorial and 1 Carbon.
+
+       These four roles indirect through runtime vars, so each value file sizes them for its own
+       look and a shared component can be written once. They are the type equivalent of what
+       `--primary` already does for colour. */
+    --text-body: var(--type-body);            --text-body--line-height: var(--type-body-lh);       --text-body--font-weight: 400;
+    --text-body-sm: var(--type-body-sm);      --text-body-sm--line-height: var(--type-body-sm-lh); --text-body-sm--font-weight: 400;
+    --text-caption: var(--type-caption);      --text-caption--line-height: var(--type-caption-lh); --text-caption--font-weight: 400;
+    --text-label: var(--type-label);          --text-label--line-height: var(--type-label-lh);     --text-label--font-weight: 500;
+
+    /* A PAGE TITLE is the same job in both looks — the one h1 naming the screen — but the two
+       vocabularies size it differently (Carbon heading-04 at 1.75rem/2.25rem with no tracking;
+       editorial title-2 at 1.5rem/1.3 with -0.016em). The shared `PageHeader` hardcoded
+       `text-heading-04`, so mounting it on an editorial surface imported Carbon's title size into
+       a look that does not use Carbon type — the exact mixing this file's own note forbids, in a
+       component that is supposed to render in either look. Indirecting it is what lets one
+       PageHeader serve both. */
+    --text-page-title: var(--type-page-title);
+    --text-page-title--line-height: var(--type-page-title-lh);
+    --text-page-title--font-weight: 600;
+    --text-page-title--letter-spacing: var(--type-page-title-ls);
+
+    /* ── Motion easings (Carbon) ── */
+    --ease-productive: cubic-bezier(0.2, 0, 0.38, 0.9);
+    --ease-expressive: cubic-bezier(0.4, 0.14, 0.3, 1);
+    --ease-entrance: cubic-bezier(0, 0, 0.38, 0.9);
+    --ease-exit: cubic-bezier(0.2, 0, 1, 0.9);
+    /* ── Motion easings (editorial) ── */
+    --ease-out-brand: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-in-out-brand: cubic-bezier(0.65, 0, 0.35, 1);
+
+    /* Radius — runtime (carbon: 0; editorial: engineered-tight via --radius) */
+    --radius-sm: calc(var(--radius) - 2px);
+    --radius-md: calc(var(--radius) - 1px);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) + 4px);
+    --radius-2xl: calc(var(--radius) + 8px);
+    --radius-3xl: calc(var(--radius) + 16px);
+    --radius-4xl: calc(var(--radius) + 28px);
+    /* Pill radius — runtime so status chips reskin (editorial: full; carbon: sharp) */
+    --radius-pill: var(--pill);
+    /* Control radius — the geometry of buttons and button-shaped controls. A separate role from
+       --radius because a surface may want engineered-tight panels and a different control shape
+       (the marketing site runs pill controls on 6px panels). Set by every value file; a surface
+       that needs its own control geometry rebinds --control-radius, never the component. */
+    --radius-control: var(--control-radius);
+
+    /* Layout rhythm (editorial) */
+    --container-max: 70rem;
+
+    /* Vibrant categorical data-viz palette (charts/metrics are the colour hero) */
+    --color-viz-1: var(--viz-1);
+    --color-viz-2: var(--viz-2);
+    --color-viz-3: var(--viz-3);
+    --color-viz-4: var(--viz-4);
+    --color-viz-5: var(--viz-5);
+    --color-viz-6: var(--viz-6);
+    --color-viz-7: var(--viz-7);
+    --color-viz-8: var(--viz-8);
+
+    /* Security severity (ordinal) */
+    --color-sev-info: var(--sev-info);
+    --color-sev-low: var(--sev-low);
+    --color-sev-medium: var(--sev-medium);
+    --color-sev-high: var(--sev-high);
+    --color-sev-critical: var(--sev-critical);
+    --color-sev-info-text: var(--sev-info-text);
+    --color-sev-low-text: var(--sev-low-text);
+    --color-sev-medium-text: var(--sev-medium-text);
+    --color-sev-high-text: var(--sev-high-text);
+    --color-sev-critical-text: var(--sev-critical-text);
+
+    /* Storage tiers (thermal) + lifecycle cap actions */
+    --color-tier-hot: var(--tier-hot);
+    --color-tier-warm: var(--tier-warm);
+    --color-tier-cold: var(--tier-cold);
+    --color-tier-frozen: var(--tier-frozen);
+    --color-action-freeze: var(--action-freeze);
+    --color-action-delete: var(--action-delete);
+    --color-tier-hot-text: var(--tier-hot-text);
+    --color-tier-warm-text: var(--tier-warm-text);
+    --color-tier-cold-text: var(--tier-cold-text);
+    --color-tier-frozen-text: var(--tier-frozen-text);
+    --color-action-freeze-text: var(--action-freeze-text);
+    --color-action-delete-text: var(--action-delete-text);
+
+    /* Conversation channels (categorical provenance: gateway / context / tools) */
+    --color-channel-gateway: var(--channel-gateway);
+    --color-channel-context: var(--channel-context);
+    --color-channel-tools: var(--channel-tools);
+    --color-channel-gateway-text: var(--channel-gateway-text);
+    --color-channel-context-text: var(--channel-context-text);
+    --color-channel-tools-text: var(--channel-tools-text);
+
+    /* Rule effects (categorical verdict: what the firewall did) */
+    --color-effect-forward: var(--effect-forward);
+    --color-effect-sanitize: var(--effect-sanitize);
+    --color-effect-short-circuit: var(--effect-short-circuit);
+    --color-effect-deny: var(--effect-deny);
+    --color-effect-forward-text: var(--effect-forward-text);
+    --color-effect-sanitize-text: var(--effect-sanitize-text);
+    --color-effect-short-circuit-text: var(--effect-short-circuit-text);
+    --color-effect-deny-text: var(--effect-deny-text);
+}
+
+/* ── Accessibility: honour the OS "reduce motion" preference for BOTH looks. Shared here (contract
+     is imported by carbon.css AND stripe.css), so no surface can forget it. Keeps state changes
+     instant; kills purposeful-only motion (enter/exit animations, hover transitions, smooth scroll). ── */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ── Interactive affordance: a pointer cursor on clickable controls. One base rule covers every
+     radix button-based control at once (tab / checkbox / switch / radio / accordion / toggle /
+     select-trigger render as <button>) + role="button" + slider thumbs, so nothing is forgotten.
+     In @layer base so component utilities still win (resize handles keep cursor-e/w-resize, drag
+     handles keep cursor-grab); :not(:disabled)/:not([data-disabled]) leaves disabled controls on
+     the default arrow. ── */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]):not([data-disabled]),
+  [role="slider"] {
+    cursor: pointer;
+  }
+}

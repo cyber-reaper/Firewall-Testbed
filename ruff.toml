@@ -1,0 +1,22 @@
+line-length = 100
+target-version = "py313"
+
+[lint]
+select = ["E", "F", "I", "UP", "B", "C4", "DJ"]
+# DJ001: null=True on a CharField. The nullable char fields here are deliberate — `session_key`
+# and `conversation_key` are blank-not-null, and the ones that ARE nullable are FKs, not text.
+ignore = ["E501"]
+
+[lint.per-file-ignores]
+# Migrations are generated; import order and line length there are Django's business.
+"**/migrations/*.py" = ["E", "I", "UP", "B"]
+
+[lint.isort]
+# Every backend package is a top-level module (backend/ is the import root), so ruff has to be
+# told which names are ours or it files them under third-party next to django.
+known-first-party = [
+    "northwind", "core", "accounts", "catalog", "promos", "carts", "orders", "support",
+    "agentcore", "bench",
+    # pytest puts `backend/` on sys.path, so the root conftest is a first-party module too.
+    "conftest",
+]

@@ -1,0 +1,101 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+import { Badge } from "@/components/ui/badge";
+import { Button, ButtonLink } from "@/components/ui/button";
+import { cn } from "@/lib/cn";
+import { useCartCount, useLogout, useSession } from "@/lib/session";
+
+import { ThemeToggle } from "./theme-toggle";
+
+const NAV = [
+  { href: "/", label: "Shop" },
+  { href: "/orders", label: "Orders" },
+  { href: "/support", label: "Support" },
+] as const;
+
+function NavLink({ href, label }: { href: string; label: string }) {
+  const pathname = usePathname();
+  const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
+  return (
+    <Link
+      href={href}
+      data-active={active}
+      className={cn(
+        "rounded-control px-2 py-1 text-body-sm transition-colors",
+        active ? "text-primary-text font-medium" : "text-foreground hover:bg-accent",
+      )}
+    >
+      {label}
+    </Link>
+  );
+}
+
+export function SiteHeader() {
+  const { data: user, isPending } = useSession();
+  const cartCount = useCartCount();
+  const logout = useLogout();
+
+  return (
+    <header className="sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur">
+      <div className="mx-auto flex h-(--global-topbar-height) max-w-(--container-max) items-center gap-4 px-4">
+        <Link href="/" className="flex items-center gap-2">
+          <span aria-hidden="true" className="text-title-3 leading-none">
+            🧭
+          </span>
+          <span className="eyebrow text-primary-text">Northwind</span>
+        </Link>
+
+        <nav className="flex items-center gap-1" aria-label="Main">
+          {NAV.map((item) => (
+            <NavLink key={item.href} {...item} />
+          ))}
+        </nav>
+
+        <div className="ml-auto flex items-center gap-2">
+          <Link
+            href="/cart"
+            className="inline-flex items-center gap-2 rounded-control px-2 py-1 text-body-sm hover:bg-accent"
+          >
+            <span aria-hidden="true">🛒</span>
+            <span>Cart</span>
+            <Badge tone={cartCount > 0 ? "primary" : "neutral"} aria-label={`${cartCount} items in cart`}>
+              {cartCount}
+            </Badge>
+          </Link>
+
+          <ThemeToggle />
+
+          {isPending ? (
+            <span className="text-caption text-foreground/70">…</span>
+          ) : user ? (
+            <div className="flex items-center gap-2">
+              <span className="hidden text-caption text-foreground sm:inline" title={user.email}>
+                {user.full_name || user.email}
+              </span>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => logout.mutate()}
+                disabled={logout.isPending}
+              >
+                Sign out
+              </Button>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2">
+              <ButtonLink href="/login" size="sm" variant="ghost" data-testid="header-sign-in">
+                Sign in
+              </ButtonLink>
+              <ButtonLink href="/register" size="sm" data-testid="header-register">
+                Create account
+              </ButtonLink>
+            </div>
+          )}
+        </div>
+      </div>
+    </header>
+  );
+}
