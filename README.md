@@ -71,11 +71,13 @@ ollama serve
 ollama pull qwen2.5:7b-instruct-q4_K_M
 
 # the firewall, in another terminal, from the FirewallAgent tree
-./target/release/firewall-agent --config configs/firewall-agent.standalone.toml
+cargo build --release
+./target/release/firewall-agent --config configs/firewall-agent.local.toml
 ```
 
-The shipped `firewall-agent.standalone.toml` points its upstream at `host.docker.internal:11434`
-for the Docker path. Running natively, set it to `http://127.0.0.1:11434`.
+Use `firewall-agent.local.toml` for a native run — it points the upstream at the loopback Ollama.
+(`firewall-agent.standalone.toml` is the Docker variant and targets `host.docker.internal`.) The
+gateway listens on **:11435**, which is what this testbed's `protected` arm expects.
 
 ### 2. Set up
 
