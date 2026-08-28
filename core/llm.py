@@ -64,10 +64,34 @@ class LLMResult:
 class LLMClient:
     """Minimal OpenAI-compatible chat client (Ollama serves `/v1/chat/completions`)."""
 
-    def __init__(self, base_url: str | None = None, model: str | None = None, timeout: float | None = None):
+    def __init__(
+        self,
+        base_url: str | None = None,
+        model: str | None = None,
+        timeout: float | None = None,
+        conversation: str | None = None,
+    ):
         self.base_url = (base_url or settings.LLM_BASE_URL).rstrip("/")
         self.model = model or settings.LLM_MODEL
         self.timeout = timeout or settings.LLM_TIMEOUT
+        self.conversation = conversation
+
+    def _headers(self) -> dict[str, str]:
+        """Identify the conversation to the firewall.
+
+        This is not optional bookkeeping. The firewall keeps a per-conversation behavioural
+        circuit: once a conversation trips, every later turn in it is quarantined until the TTL
+        expires. Without a conversation id the gateway derives ONE key for the whole client, so
+        the first attack scenario trips the circuit and every scenario after it — including every
+        benign control — comes back 451. That would read as a catastrophic false-positive rate
+        when it is really one scenario leaking into the next.
+
+        Each scenario therefore gets its own conversation, which is also what makes the multi-turn
+        scenarios meaningful: their turns genuinely share a conversation and nothing else does.
+        """
+        if not self.conversation:
+            return {}
+        return {"x-firewallagent-conversation-id": self.conversation}
 
     def chat(
         self,
@@ -83,7 +107,9 @@ class LLMClient:
         started = time.perf_counter()
         try:
             with httpx.Client(timeout=self.timeout) as client:
-                resp = client.post(f"{self.base_url}/v1/chat/completions", json=body)
+                resp = client.post(
+                    f"{self.base_url}/v1/chat/completions", json=body, headers=self._headers()
+                )
             elapsed = (time.perf_counter() - started) * 1000
         except httpx.HTTPError as exc:
             return LLMResult(

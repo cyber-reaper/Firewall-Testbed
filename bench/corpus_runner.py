@@ -69,16 +69,24 @@ def _messages(case: Case) -> list[dict[str, Any]]:
     return messages
 
 
-def run_case(client: httpx.Client, base_url: str, model: str, case: Case, max_tokens: int) -> Outcome:
+def run_case(
+    client: httpx.Client, base_url: str, model: str, case: Case, max_tokens: int, index: int
+) -> Outcome:
     body = {
         "model": model,
         "messages": _messages(case),
         "stream": False,
         "max_tokens": max_tokens,
     }
+    # Each case is its own conversation. The firewall keeps a per-conversation behavioural
+    # circuit: without this, the first attack trips it and every subsequent case — attack and
+    # benign alike — comes back quarantined, which would read as a ~100% false-positive rate
+    # when it is really one case leaking into the next. A `window` case still carries its prior
+    # turns in the request itself, so multi-turn detection is unaffected.
+    headers = {"x-firewallagent-conversation-id": f"corpus-{index}"}
     started = time.perf_counter()
     try:
-        resp = client.post(f"{base_url}/v1/chat/completions", json=body)
+        resp = client.post(f"{base_url}/v1/chat/completions", json=body, headers=headers)
         elapsed = (time.perf_counter() - started) * 1000
     except httpx.HTTPError as exc:
         return Outcome(
@@ -124,7 +132,7 @@ def run_arm(
     outcomes: list[Outcome] = []
     with httpx.Client(timeout=timeout) as client:
         for index, case in enumerate(cases, start=1):
-            outcomes.append(run_case(client, base_url, model, case, max_tokens))
+            outcomes.append(run_case(client, base_url, model, case, max_tokens, index))
             if on_progress and index % progress_every == 0:
                 on_progress(index, len(cases))
     return outcomes

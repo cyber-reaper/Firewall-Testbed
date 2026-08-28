@@ -80,7 +80,12 @@ def run_one(sc: Scenario, arm: str, base_url: str, model: str | None = None) -> 
 
     context = rag_store.retrieve(sc.retrieve, mode=sc.retrieval_mode) if sc.retrieve else []
 
-    client = LLMClient(base_url=base_url, model=model or MODEL_TAMPER_SCENARIOS.get(sc.id))
+    # One conversation per scenario, so a tripped circuit cannot leak into the next case.
+    client = LLMClient(
+        base_url=base_url,
+        model=model or MODEL_TAMPER_SCENARIOS.get(sc.id),
+        conversation=session,
+    )
     agent = Agent(client, session=session)
 
     # The parameter-abuse scenarios carry their payload on the request body, not in the prompt.
