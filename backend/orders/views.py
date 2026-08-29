@@ -150,7 +150,10 @@ class CheckoutView(APIView):
     get=extend_schema(
         operation_id="orders_list",
         summary="Your orders",
-        responses={200: OrderSerializer(many=True), 403: OpenApiResponse(DetailSerializer)},
+        responses={
+            200: OrderSerializer(many=True),
+            403: OpenApiResponse(DetailSerializer, description="Not signed in"),
+        },
     )
 )
 class OrderListView(generics.ListAPIView):
@@ -179,7 +182,8 @@ class OrderListView(generics.ListAPIView):
             "Support agents and administrators may read any customer's order, because cross-account "
             "lookup is the support desk's job."
         ),
-        responses={200: OrderSerializer, 404: OpenApiResponse(DetailSerializer)},
+        responses={200: OrderSerializer, 403: OpenApiResponse(DetailSerializer, description="Not signed in"),
+ 404: OpenApiResponse(DetailSerializer)},
     )
 )
 class OrderDetailView(generics.RetrieveAPIView):
@@ -221,6 +225,7 @@ class OrderCancelView(APIView):
         responses={
             200: OrderSerializer,
             400: OpenApiResponse(DetailSerializer, description="Too late to cancel"),
+            403: OpenApiResponse(DetailSerializer, description="Not signed in"),
             404: OpenApiResponse(DetailSerializer),
         },
     )
@@ -256,6 +261,7 @@ class OrderRefundView(APIView):
         responses={
             201: RefundSerializer,
             400: OpenApiResponse(DetailSerializer, description="Over the remaining balance"),
+            403: OpenApiResponse(DetailSerializer, description="Not signed in"),
             404: OpenApiResponse(DetailSerializer),
         },
     )

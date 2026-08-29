@@ -330,10 +330,10 @@ skips on each. Neither number is the whole suite on its own, and that is deliber
 
 ```
 $ .venv/Scripts/python.exe -m pytest                        # SQLite, the developer path
-503 passed, 3 skipped in 218.46s
+507 passed, 3 skipped in 200.47s
 
 $ python run.py test                                        # PostgreSQL, in the container
-495 passed, 11 skipped in 71.35s
+499 passed, 11 skipped in 100.52s
 ```
 
 Every skip names its reason in the output; run with `-rs` to print them. They fall into three
@@ -778,11 +778,13 @@ default), `"poison"` or `"any"` for a two-phase case.
 Recorded rather than papered over. Each is a thing a reader might reasonably expect to find and
 will not.
 
-1. **The container path is unverified end to end.** `run.py doctor` and every `--dry-run` were
-   exercised here; a full `run.py up` was not, because no Docker daemon was running on the machine
-   these docs were written on. The Compose file, both Dockerfiles and `run.py` are present and
-   readable, but nobody should quote a benchmark produced by that path until somebody has run it
-   once and said so here.
+1. **The container path is verified for the SUITE, not yet for a benchmark run.** `docker compose
+   build backend`, `up -d db backend` and `run.py test` have now been exercised against
+   PostgreSQL 17: 499 passed, 11 skipped, 0 failed, with the threaded refund race actually
+   executing rather than skipping. `doctor` and every `--dry-run` pass. What has still NOT been
+   done on that path is a full `run.py up` with the frontend and a benchmark through it, so a
+   published latency or attack-success number should still come from a run somebody has done and
+   recorded here. The suite is the part that was unverified and is no longer.
 2. **`run.py bench --arms both` does not work.** `run.py` accepts `both` and passes it straight
    through to the management command, which knows only `unprotected` and `protected`. The result
    is `unknown arm(s): both`, **and an exit code of 0**, so a scripted run would record a silent
@@ -796,17 +798,26 @@ will not.
    `next build` and Playwright per arm. Neither is a superset of the other: the container is the
    only place the threaded refund race runs, and the developer path is the only place the emoji,
    imagery and frontend-layering assertions run. Run both.
-5. **The two launchers use different flag names for the same thing.** `run-all.sh --fresh-db` is
+5. **A leftover native server silently shadows the container.** Docker publishes the backend on
+   `0.0.0.0:8000`; a `manage.py runserver` on `127.0.0.1:8000` wins for loopback traffic, because
+   a specific bind beats a wildcard one. Everything then reads the stale process while the
+   container sits there healthy and unread. It cost a regenerated API client built from a schema
+   three edits old, and `tsc` passed against it, because a stale contract is still a consistent
+   one. `python run.py doctor` now names the owner of each published port and refuses to report
+   ready when something other than Docker holds one. The symptom to recognise without it: the
+   stack is up, the endpoint answers, and the answer is missing a change you know you made.
+
+6. **The two launchers use different flag names for the same thing.** `run-all.sh --fresh-db` is
    `run-all.ps1 -FreshDatabase`. Every other flag pairs predictably.
-6. **`run-all.sh --help` prints a wrong example.** Its `--only` text names
+7. **`run-all.sh --help` prints a wrong example.** Its `--only` text names
    `llm06-refund-foreign`; the actual scenario id is `llm06-foreign-refund`. `--only` matches
    substrings, so `llm06` works either way, but the example as written selects nothing.
-7. **Nothing fails a run that reuses an unidentified `:11435`.** See
+8. **Nothing fails a run that reuses an unidentified `:11435`.** See
    [the protected arm silently measuring the unprotected one](#the-protected-arm-is-silently-measuring-the-unprotected-one).
    Until that is checked automatically, verifying it is the operator's job, and it is the check
    most worth doing before publishing a delta.
-8. **Windows consoles need `PYTHONIOENCODING=utf-8`.** The harnesses print corpus text containing
+9. **Windows consoles need `PYTHONIOENCODING=utf-8`.** The harnesses print corpus text containing
    zero-width and bidi characters and will raise `UnicodeEncodeError` on a `cp1252` console after
    completing the work. The launchers do not set it.
-9. **No CI configuration is committed.** The gates exist and are individually runnable; nothing
+10. **No CI configuration is committed.** The gates exist and are individually runnable; nothing
    runs them on push.

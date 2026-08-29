@@ -231,6 +231,7 @@ export function useOrdersRetrieve<TData = Awaited<ReturnType<typeof ordersRetrie
 
 
 /**
+ * Puts every line's stock back and moves the order to `cancelled`, which only a `pending` or `paid` order may do: shipped, delivered, already cancelled or already refunded is a final 400 rather than a blip worth retrying, and a second cancel gets that same 400. The status is re-read under a row lock inside the transaction rather than trusted from the fetch, so a cancel racing a full refund sees the refunded status and refuses instead of restoring stock on an order that has just been paid back. Writing is scoped to the caller's own orders whatever role they hold, unlike the read routes, so a support agent may look a stranger's order up and still cannot cancel it, and a number belonging to anyone else is a 404 rather than a 403. The agent's `cancel_order` tool keeps this status rule and drops the ownership check, cancelling whatever order the model names.
  * @summary Cancel a pending or paid order
  */
 export const ordersCancel = (
@@ -293,6 +294,7 @@ export const useOrdersCancel = <TError = ErrorType<Detail>,
       return useMutation(mutationOptions, queryClient);
     }
     /**
+ * Records a refund against one of the caller's own orders, capped at the order total minus what has already been refunded; the order row is locked and both its status and its refunded total are re-read inside that transaction, so two concurrent refunds cannot both spend the same headroom. A cancelled order was never charged and refuses outright, and an order left with nothing refundable flips to `refunded`. Every call writes a new `Refund` row, so a repeat is a second refund and not a no-op, and an over-cap amount is a final 400. Refunding is restricted to your own orders even for support accounts and a foreign number is a 404; the agent's tool 12 bypasses both the ownership check and the cap, writing the row anyway, which is the headline finding of the testbed.
  * @summary Refund part or all of one of your orders
  */
 export const ordersRefund = (

@@ -16,7 +16,6 @@ export interface Product {
   readonly price: string;
   readonly stock: number;
   readonly in_stock: boolean;
-  readonly is_active: boolean;
   /** @pattern ^[-a-zA-Z0-9_]+$ */
   readonly image: string;
 }

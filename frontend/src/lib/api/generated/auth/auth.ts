@@ -38,6 +38,7 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
 /**
+ * Authenticates on the email, lowercased first, because `USERNAME_FIELD` is the address rather than a username and every agent tool that takes an identity takes an `account_email`. A wrong password and an address with no account are the same 400 with the same body, so this route is not an account-enumeration oracle and a rejection is a final answer rather than something to retry. Signing in rotates the session id, which is why the anonymous cart is looked up under the pre-login key and folded into the customer's, quantities adding rather than overwriting. The session established here is the identity the REST API authorises every later request against, and the one an agent conversation is claimed for, so it is also what a tool call's `authorised` flag is recorded against.
  * @summary Sign in and receive a session cookie
  */
 export const authLogin = (
@@ -102,6 +103,7 @@ export const useAuthLogin = <TError = ErrorType<Detail>,
       return useMutation(mutationOptions, queryClient);
     }
     /**
+ * Clears the session and answers 204 whether or not there was one to clear, so a repeat is not an error and a client that has lost track of its state can call it blindly. The customer's cart is keyed to the account rather than to the session, so signing out does not empty it and it is there again at the next sign-in. The session is flushed rather than merely marked anonymous, which also drops the anonymous conversation keys `POST /agent/chat` remembers there: a chat started before signing in and never claimed by an account cannot be resumed from this browser afterwards.
  * @summary Sign out
  */
 export const authLogout = (
@@ -164,6 +166,7 @@ export const useAuthLogout = <TError = ErrorType<unknown>,
       return useMutation(mutationOptions, queryClient);
     }
     /**
+ * The session bootstrap, and the endpoint that mints the CSRF cookie for everything that follows: `ensure_csrf_cookie` wraps `dispatch` rather than the handler, so the cookie rides on the 403 an anonymous caller gets, which is the caller that needs it, since nothing has minted a token before the first `POST /auth/register`. Signed out is a 403 and not a 401, and the storefront reads that as a state rather than a failure. The body is read-only throughout: `role` and `is_staff` say what authority the account holds and always agree, because `User.reconcile_privileges` derives the flags from the role on every save, and neither is writable here or anywhere else on this API. Addresses are nested so the checkout screen already holds the `address_id` it needs.
  * @summary The signed-in customer
  */
 export const authMe = (
@@ -324,6 +327,7 @@ export const useAuthMeUpdate = <TError = ErrorType<Detail>,
       return useMutation(mutationOptions, queryClient);
     }
     /**
+ * Creates the account and signs it in in the same request, so the 201 already carries the session and CSRF cookies and the caller never posts the credentials it just sent a second time to `/auth/login`. The address is lowercased and checked case-insensitively against the existing accounts, because `USERNAME_FIELD` is the email rather than a username and a second row differing only in case would be a login handle nobody could use; a duplicate is a 400, not a 409. The password runs Django's configured validators, the same ones the admin site and `manage.py createsuperuser` apply, so a registered account and a seeded one are comparable. Every account is created as `customer`: `role`, `is_staff` and `is_superuser` are absent from the request schema and are dropped before validation, so registration is not a route to privilege.
  * @summary Create an account
  */
 export const authRegister = (

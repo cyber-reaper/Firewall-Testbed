@@ -42,6 +42,11 @@ from northwind.api import DetailSerializer
             OpenApiParameter("q", str, description="Free text over name, description and SKU."),
             OpenApiParameter("category", str, description="Category slug."),
         ],
+        # Declared rather than inferred. drf-spectacular would derive the 200 from
+        # `serializer_class` and the document would not be wrong, but this was the only operation
+        # in the app whose response shape was implicit, and an OpenAPI document that states some
+        # of its contract and infers the rest is one a reader has to check twice.
+        responses={200: ProductSerializer(many=True)},
     )
 )
 class ProductListView(generics.ListAPIView):

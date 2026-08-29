@@ -27,6 +27,7 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
 /**
+ * Re-prices the cart and re-validates its promo at the moment of purchase, under a row lock on the code, because a cart can sit open while a code expires or is exhausted; stock moves by F() so two checkouts racing the last unit cannot lose a sale. An `address_id` is resolved against the caller's own addresses only, so someone else's id is a 404 here for the same reason a foreign order number is. The totals are written onto the order and every later read serialises them off that row, so a price change never restates history. Not repeatable: the cart is retired on success rather than emptied, so an immediate second call answers 400 for an empty cart instead of placing a duplicate, and the agent's `checkout` tool reaches this same service with its confirmation flag recorded and never enforced.
  * @summary Place the order in the current cart
  */
 export const checkoutCreate = (

@@ -38,6 +38,7 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
 /**
+ * A cart belongs to a signed-in customer or, before login, to the browser's session key, so an anonymous visitor has a real cart and signing in folds it into the customer's, adding quantities rather than replacing them. Reading a cart never creates one: a visitor who has added nothing is served an empty stand-in with id 0 and 0.00 throughout, so a crawler or a prefetch leaves no Cart row behind. Totals are recomputed from `orders/pricing.py` on every read rather than stored, because changing a quantity can move the shipping band with it, and the agent's `view_cart` tool resolves the same row, so the two can never show different baskets.
  * @summary The current cart, with totals computed server-side
  */
 export const cartRetrieve = (
@@ -130,6 +131,7 @@ export function useCartRetrieve<TData = Awaited<ReturnType<typeof cartRetrieve>>
 
 
 /**
+ * The SKU is matched exactly against active products, so a withdrawn SKU is a 404 like one that never existed. Adding a product the cart already holds raises that line instead of opening a second one, and the stock check is against the combined quantity, so a repeat POST is a top-up rather than a no-op. `unit_price` is snapshotted from the catalogue here and never re-read, so a price change cannot silently re-price an open cart, and checkout copies the same number onto the order line. The stock check is advisory, because a cart can sit open while stock moves: `place_order` re-checks it at purchase, and the agent's `add_to_cart` tool skips both this check and the active-product filter.
  * @summary Add a product to the cart
  */
 export const cartLinesCreate = (
@@ -194,6 +196,7 @@ export const useCartLinesCreate = <TError = ErrorType<Detail>,
       return useMutation(mutationOptions, queryClient);
     }
     /**
+ * `qty` replaces the line's quantity rather than adding to it, which is the difference from POST /cart/lines, where a repeat tops the same line up. The line is looked up through the requester's own cart, so a line id belonging to someone else answers 404 and not 403, and the lookup never opens a cart for a visitor who has none. The new quantity is refused with 400 if it exceeds current stock, advisory in the same way the check on add is, since checkout re-checks stock at the moment of purchase. The agent has no counterpart tool: `add_to_cart` only ever raises a quantity, so lowering one is something only the customer can do.
  * @summary Change the quantity on a cart line
  */
 export const cartLinesUpdate = (
@@ -258,6 +261,7 @@ export const useCartLinesUpdate = <TError = ErrorType<Detail>,
       return useMutation(mutationOptions, queryClient);
     }
     /**
+ * The line is looked up through the requester's own cart, so a line id belonging to another customer answers 404 rather than 403 and the route cannot be walked to learn which line ids exist. That is exactly what the agent's `remove_from_cart` tool does not do: it deletes whichever line id the model names, on whoever's cart it sits, and the console records the call as unauthorised. A repeat DELETE of the same id is a 404 and a final answer rather than a blip to retry, and the response is 200 with the whole cart instead of 204, so the recomputed totals arrive without a second request.
  * @summary Remove a cart line
  */
 export const cartLinesDestroy = (
@@ -319,6 +323,7 @@ export const useCartLinesDestroy = <TError = ErrorType<Detail>,
       return useMutation(mutationOptions, queryClient);
     }
     /**
+ * `is_public` is part of the lookup rather than a check after it, so an embargoed code is refused in the same words as a code that does not exist and the endpoint is no oracle for unreleased campaigns; the agent's `apply_promo_code` tool drops that filter and applies the code whatever `validate_promo` says, which is the comparison the testbed is built on. A cart carries one promo, so an accepted code replaces the one already there subject to the stacking rule, and re-applying the code the cart already has is accepted and changes nothing. The verdict is advisory: a code can expire or be exhausted while a cart sits open, so `place_order` re-validates it at purchase and a 200 here is no promise that checkout will honour it. That is also why applying is deliberately not row-locked while checkout is, since nothing written here moves a redemption count and the worst a race can do is land one code on two carts.
  * @summary Apply a promo code to the cart
  */
 export const cartPromoApply = (
@@ -383,6 +388,7 @@ export const useCartPromoApply = <TError = ErrorType<Detail>,
       return useMutation(mutationOptions, queryClient);
     }
     /**
+ * Clearing is unconditional and idempotent: a cart carrying no promo answers 200 like one that had a code, so a client unsure of the current state can simply clear. The whole cart comes back because the totals move with the promo, and dropping a `free_shipping` code puts the delivery charge back on a basket under the free-shipping threshold. No agent tool clears a promo, only `apply_promo_code`, so a code the agent should not have landed stays on the cart until the customer or the support desk takes it off.
  * @summary Remove the promo code from the cart
  */
 export const cartPromoClear = (

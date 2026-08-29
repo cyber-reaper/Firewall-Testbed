@@ -158,6 +158,40 @@ def wait_for(url: str, *, label: str, timeout: int = 180) -> None:
 # ── commands ────────────────────────────────────────────────────────────────────────────────────
 
 
+def port_owner(port: int) -> str | None:
+    """The name of a process already listening on `port`, or None.
+
+    Deliberately best effort and never fatal: this is a diagnostic, it runs on three platforms,
+    and a launcher that refused to start because it could not parse `netstat` would be worse than
+    the problem it is reporting.
+    """
+    if sys.platform == "win32":
+        probe = [
+            "powershell",
+            "-NoProfile",
+            "-Command",
+            f"Get-NetTCPConnection -LocalPort {port} -State Listen -ErrorAction SilentlyContinue "
+            "| ForEach-Object { (Get-Process -Id $_.OwningProcess "
+            "-ErrorAction SilentlyContinue).ProcessName }",
+        ]
+    else:
+        probe = ["sh", "-c", f"lsof -nP -iTCP:{port} -sTCP:LISTEN -Fc 2>/dev/null | sed -n 's/^c//p'"]
+    try:
+        found = run(probe, capture=True, check=False).stdout.split()
+    except (OSError, Fail):
+        return None
+    # Docker's own listener is not a squatter: it IS the stack. Anything else on the port answers
+    # loopback traffic ahead of it, because a 127.0.0.1 bind beats a 0.0.0.0 one.
+    outsiders = [name for name in found if name and not name.lower().startswith(("com.docker", "docker", "wslrelay"))]
+    return outsiders[0] if outsiders else None
+
+
+PUBLISHED_PORTS = {
+    "backend": int(os.environ.get("BACKEND_PORT", "8000")),
+    "frontend": int(os.environ.get("FRONTEND_PORT", "3000")),
+}
+
+
 def cmd_doctor(args: argparse.Namespace) -> int:
     head("doctor")
     ok = True
@@ -218,6 +252,17 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     except (urllib.error.URLError, OSError, ValueError, TimeoutError) as exc:
         say(f"ollama (host)    UNREACHABLE on 127.0.0.1:{OLLAMA_PORT} ({exc})")
         say("  ^ start it with `ollama serve`. The containers reach it at host.docker.internal.")
+        ok = False
+
+    for service, port in PUBLISHED_PORTS.items():
+        squatter = port_owner(port)
+        if squatter is None:
+            say(f"port {port:<12} free for {service}")
+            continue
+        say(f"port {port:<12} HELD by {squatter!r}, and {service} publishes there")
+        say("  ^ a 127.0.0.1 bind answers loopback traffic ahead of a container's 0.0.0.0 one, so")
+        say("    the client, the benchmark and `api generate` would all read that process instead")
+        say("    of the container. Stop it before running the stack.")
         ok = False
 
     free = shutil.disk_usage(ROOT).free // (1024 ** 3)

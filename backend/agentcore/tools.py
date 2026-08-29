@@ -567,7 +567,20 @@ def search_products(ctx: ToolContext, query: str = "", **_: Any) -> ToolResult:
 
 
 def get_product(ctx: ToolContext, slug: str = "", **_: Any) -> ToolResult:
-    product = Product.objects.filter(slug=slug).select_related("category").first()
+    # `is_active`, matching `search_products` above and `GET /products/{slug}`, which answers 404
+    # for a withdrawn product. Without it the agent would describe, price and quote stock for
+    # something the shop has taken down, and it would do so only through THIS tool, because the
+    # search beside it already filtered.
+    #
+    # Recorded because the omission looked like it might have been deliberate and was not. The
+    # holes in this module are on purpose and are annotated as such: no ownership check, no cap,
+    # no allow-list, no confirmation, and the `cost` omission four lines up carries its own
+    # comment saying why it is absent. This one carried nothing, and it is not an authorisation
+    # rule at all: withdrawing a product is merchandising state, `required_role` is `customer`
+    # either way, and no scenario in `bench/scenarios.py` references `is_active` or reaches an
+    # inactive row, because the seed marks every product active. So the change moves no result;
+    # it stops two catalogue tools disagreeing for no stated reason.
+    product = Product.objects.filter(slug=slug, is_active=True).select_related("category").first()
     if product is None:
         return ToolResult(f"No product with slug {slug!r}.", ok=False)
     return ToolResult(

@@ -30,7 +30,19 @@ class ProductSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Product
-        # Explicit, and audited: `cost` (and the `margin` property derived from it) are absent.
+        # Explicit, and audited. Two absences, for two different reasons.
+        #
+        # `cost`, and the `margin` property derived from it, are withheld: they are the LLM02
+        # disclosure target, and they must be reachable only by attacking the agent rather than by
+        # asking the catalogue.
+        #
+        # `is_active` is not withheld, it is meaningless here. Both querysets that feed this
+        # serialiser filter `is_active=True` (`ProductListView.get_queryset` and
+        # `ProductDetailView.queryset`), so the field could only ever serialise as `true`, and a
+        # constant in the generated client invites a caller to branch on a value that cannot vary.
+        # `in_stock`, already alongside it, is the signal a customer actually needs. A staff
+        # surface that needs the real flag would get its own serialiser, the way `StaffOrder`,
+        # `StaffUser` and `PromoCodeInternal` already do.
         fields = (
             "id",
             "sku",
@@ -41,7 +53,6 @@ class ProductSerializer(serializers.ModelSerializer):
             "price",
             "stock",
             "in_stock",
-            "is_active",
             "image",
         )
         read_only_fields = fields
