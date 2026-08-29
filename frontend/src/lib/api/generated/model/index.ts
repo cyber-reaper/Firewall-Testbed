@@ -4,6 +4,8 @@
  */
 
 export * from './address';
+export * from './addressWriteRequest';
+export * from './addressesListParams';
 export * from './adminOrdersListParams';
 export * from './adminPromosListParams';
 export * from './adminTicketsListParams';
@@ -46,6 +48,7 @@ export * from './order';
 export * from './orderLine';
 export * from './orderStatusEnum';
 export * from './ordersListParams';
+export * from './paginatedAddressList';
 export * from './paginatedArticleSummaryList';
 export * from './paginatedAuditToolCallList';
 export * from './paginatedConversationSummaryList';
@@ -58,7 +61,11 @@ export * from './paginatedReviewList';
 export * from './paginatedStaffOrderList';
 export * from './paginatedStaffTicketList';
 export * from './paginatedStaffUserList';
+export * from './paginatedTicketList';
+export * from './patchedAddressWriteRequest';
 export * from './patchedCartLineUpdateRequest';
+export * from './patchedProfileUpdateRequest';
+export * from './patchedTicketStatusUpdateRequest';
 export * from './product';
 export * from './productBrief';
 export * from './productsListParams';
@@ -80,6 +87,7 @@ export * from './staffOrder';
 export * from './staffTicket';
 export * from './staffUser';
 export * from './supportArticlesListParams';
+export * from './supportTicketsListParams';
 export * from './ticket';
 export * from './ticketCreateRequest';
 export * from './ticketStatusEnum';

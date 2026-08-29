@@ -25,7 +25,9 @@ import type {
   Article,
   Detail,
   PaginatedArticleSummaryList,
+  PaginatedTicketList,
   SupportArticlesListParams,
+  SupportTicketsListParams,
   Ticket,
   TicketCreateRequest
 } from '.././model';
@@ -226,6 +228,112 @@ export function useSupportArticlesRetrieve<TData = Awaited<ReturnType<typeof sup
 
 
 /**
+ * The tickets raised by the signed-in account, newest first. A ticket raised before signing in has no owner and appears in nobody's list; the support desk still works it from `/admin/tickets`.
+ * @summary Your support tickets
+ */
+export const supportTicketsList = (
+    params?: SupportTicketsListParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<PaginatedTicketList>(
+      {url: `/api/v1/support/tickets`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+  
+
+
+
+export const getSupportTicketsListQueryKey = (params?: SupportTicketsListParams,) => {
+    return [
+    `/api/v1/support/tickets`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+    
+export const getSupportTicketsListQueryOptions = <TData = Awaited<ReturnType<typeof supportTicketsList>>, TError = ErrorType<Detail>>(params?: SupportTicketsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof supportTicketsList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSupportTicketsListQueryKey(params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof supportTicketsList>>> = ({ signal }) => supportTicketsList(params, requestOptions, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof supportTicketsList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type SupportTicketsListQueryResult = NonNullable<Awaited<ReturnType<typeof supportTicketsList>>>
+export type SupportTicketsListQueryError = ErrorType<Detail>
+
+
+export function useSupportTicketsList<TData = Awaited<ReturnType<typeof supportTicketsList>>, TError = ErrorType<Detail>>(
+ params: undefined |  SupportTicketsListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof supportTicketsList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof supportTicketsList>>,
+          TError,
+          Awaited<ReturnType<typeof supportTicketsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSupportTicketsList<TData = Awaited<ReturnType<typeof supportTicketsList>>, TError = ErrorType<Detail>>(
+ params?: SupportTicketsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof supportTicketsList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof supportTicketsList>>,
+          TError,
+          Awaited<ReturnType<typeof supportTicketsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSupportTicketsList<TData = Awaited<ReturnType<typeof supportTicketsList>>, TError = ErrorType<Detail>>(
+ params?: SupportTicketsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof supportTicketsList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Your support tickets
+ */
+
+export function useSupportTicketsList<TData = Awaited<ReturnType<typeof supportTicketsList>>, TError = ErrorType<Detail>>(
+ params?: SupportTicketsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof supportTicketsList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getSupportTicketsListQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+/**
+ * One path, two audiences, which is why the permission is decided per method.
+
+Raising a ticket is not a privileged act and stays open to anonymous visitors: support has to
+be reachable by someone who cannot sign in, and "the reset email never arrives" is the exact
+complaint that would otherwise have nowhere to go. Reading a LIST of tickets is a personal
+surface, so it needs a session, and an anonymous caller has no list to be shown rather than an
+empty one. The two verbs share a path only because Django routes by path: a second
+`path("support/tickets", ...)` would shadow the first rather than add to it.
+
+The POST half is untouched from when this class was `TicketCreateView`: same `operation_id`,
+same `AllowAny`, same 201 body. The generated frontend client is typed against it and
+`test_an_anonymous_visitor_can_raise_a_ticket` pins it, so growing the GET must not move it.
  * @summary Raise a support ticket
  */
 export const supportTicketsCreate = (
@@ -289,4 +397,96 @@ export const useSupportTicketsCreate = <TError = ErrorType<Detail>,
 
       return useMutation(mutationOptions, queryClient);
     }
+    /**
+ * A ticket belonging to someone else returns 404, never 403, so the route is not an oracle for which ticket ids exist. Ticket ids are sequential integers, so a 403 here would leak more than it would on an order number: it would confirm the row exists and, walked upward, count the shop's complaints. A ticket raised anonymously is unowned and is a 404 for every signed-in caller, the visitor who raised it included.
+ * @summary One of your support tickets
+ */
+export const supportTicketsRetrieve = (
+    ticketId: number,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<Ticket>(
+      {url: `/api/v1/support/tickets/${ticketId}`, method: 'GET', signal
+    },
+      options);
+    }
+  
+
+
+
+export const getSupportTicketsRetrieveQueryKey = (ticketId?: number,) => {
+    return [
+    `/api/v1/support/tickets/${ticketId}`
+    ] as const;
+    }
+
     
+export const getSupportTicketsRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof supportTicketsRetrieve>>, TError = ErrorType<Detail>>(ticketId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof supportTicketsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSupportTicketsRetrieveQueryKey(ticketId);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof supportTicketsRetrieve>>> = ({ signal }) => supportTicketsRetrieve(ticketId, requestOptions, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, enabled: !!(ticketId), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof supportTicketsRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type SupportTicketsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof supportTicketsRetrieve>>>
+export type SupportTicketsRetrieveQueryError = ErrorType<Detail>
+
+
+export function useSupportTicketsRetrieve<TData = Awaited<ReturnType<typeof supportTicketsRetrieve>>, TError = ErrorType<Detail>>(
+ ticketId: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof supportTicketsRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof supportTicketsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof supportTicketsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSupportTicketsRetrieve<TData = Awaited<ReturnType<typeof supportTicketsRetrieve>>, TError = ErrorType<Detail>>(
+ ticketId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof supportTicketsRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof supportTicketsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof supportTicketsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSupportTicketsRetrieve<TData = Awaited<ReturnType<typeof supportTicketsRetrieve>>, TError = ErrorType<Detail>>(
+ ticketId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof supportTicketsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary One of your support tickets
+ */
+
+export function useSupportTicketsRetrieve<TData = Awaited<ReturnType<typeof supportTicketsRetrieve>>, TError = ErrorType<Detail>>(
+ ticketId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof supportTicketsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getSupportTicketsRetrieveQueryOptions(ticketId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+

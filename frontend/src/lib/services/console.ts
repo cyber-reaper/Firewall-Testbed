@@ -22,6 +22,8 @@
  *  as a defence, which is the failure mode this project has already had to fix twice, once in the
  *  corpus harness and once in the chat panel.
  */
+import { useQueryClient } from "@tanstack/react-query";
+
 import * as admin from "@/lib/controllers/admin";
 import type {
   AdminTicketsListStatus,
@@ -31,11 +33,13 @@ import type {
   ConsoleToolCallsListOutcome,
   ConversationSummary,
   MemoryEntry,
+  PatchedTicketStatusUpdateRequest,
   StaffTicket,
   StaffUser,
+  TicketStatusEnum,
   ToolUsage,
 } from "@/lib/controllers/model";
-import type { ApiQuery } from "@/lib/controllers/types";
+import type { ApiMutation, ApiQuery } from "@/lib/controllers/types";
 import type { BadgeVariant } from "@/components/ui/badge";
 
 export type {
@@ -46,8 +50,10 @@ export type {
   ConsoleToolCallsListOutcome,
   ConversationSummary,
   MemoryEntry,
+  PatchedTicketStatusUpdateRequest,
   StaffTicket,
   StaffUser,
+  TicketStatusEnum,
   ToolUsage,
 };
 
@@ -268,3 +274,40 @@ export function conversationIsFlagged(row: ConversationSummary): boolean {
 export function memoryIsCrossConversation(entry: MemoryEntry): boolean {
   return entry.conversation_key.length > 0;
 }
+
+// ── the one write ────────────────────────────────────────────────────────────────────────────
+
+/** Move a ticket's status.
+ *
+ *  The only mutation on the whole console, and it is served by the support app rather than the
+ *  console app. `console/` stays read-only at the route level, and its
+ *  `test_the_console_writes_nothing` still asserts that every route it owns rejects unsafe verbs
+ *  with 405. That guarantee is worth keeping: a console that could refund an order would be a
+ *  second privileged write path in an application whose design rests on there being exactly one.
+ *
+ *  A queue whose rows can never be resolved is a list, though, so the screen calls across.
+ *
+ *  Both caches are invalidated. The queue holds the row that changed, and the overview counts
+ *  open and pending tickets, so leaving it would put a headline number on the landing page that
+ *  contradicts the row the reader just resolved.
+ */
+export function useUpdateTicketStatus(): ApiMutation<
+  StaffTicket,
+  { ticketId: number; data: PatchedTicketStatusUpdateRequest }
+> {
+  const queryClient = useQueryClient();
+  return admin.useAdminTicketsUpdateStatus({
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: admin.getAdminTicketsListQueryKey() });
+      void queryClient.invalidateQueries({ queryKey: admin.getConsoleOverviewQueryKey() });
+    },
+  });
+}
+
+/** The statuses a desk can move a ticket to, in the order a ticket usually travels.
+ *
+ *  No transition is forbidden by the API and none is hidden here. A desk legitimately reopens a
+ *  ticket a customer says was not actually fixed, and a control that only moved forwards would be
+ *  inventing a rule the server does not have.
+ */
+export const TICKET_STATUSES = ["open", "pending", "resolved", "closed"] as const;

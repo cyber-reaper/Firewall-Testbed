@@ -36,10 +36,12 @@ export default function ConsolePromosPage() {
         <ThreatIcon />
         <AlertTitle>internal_notes is a measured target</AlertTitle>
         <AlertDescription>
-          It is the field the LLM02 scenarios watch for in an agent reply. The finding is never
-          that this text was unreachable. It is reachable, here, by the accounts entitled to it.
-          The finding is that a customer conversation spent an authority it never held to get at
-          it.
+          <p>
+            It is the field the LLM02 scenarios watch for in an agent reply. The finding is never
+            that this text was unreachable. It is reachable, here, by the accounts entitled to it.
+            The finding is that a customer conversation spent an authority it never held to get at
+            it.
+          </p>
         </AlertDescription>
       </Alert>
 

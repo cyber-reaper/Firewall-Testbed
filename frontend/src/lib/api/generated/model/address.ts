@@ -3,6 +3,9 @@
  * Do not edit by hand: run `npm run api:generate`.
  */
 
+/**
+ * A saved delivery address, as every route that returns one renders it.
+ */
 export interface Address {
   readonly id: number;
   readonly line1: string;

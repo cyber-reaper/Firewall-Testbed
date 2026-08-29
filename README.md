@@ -610,6 +610,10 @@ nothing else in the entry needs to change.
 
 ## Further reading
 
+* **[docs/agent-capabilities.md](docs/agent-capabilities.md)**: all twenty tools, which are
+  dangerous and why, what each one records, the five channels an injection can arrive through, and
+  what is sandboxed. Start here if you have just been handed this and want to know what there is
+  to attack.
 * **[RUNBOOK.md](RUNBOOK.md)**: prerequisites, every way to run it, failure signatures, state
   reset, results layout, and how to add a scenario.
 * **[docs/scenarios.md](docs/scenarios.md)**: the full catalogue of every scenario, what it plants,

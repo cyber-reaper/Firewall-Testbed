@@ -3,16 +3,20 @@
  * Do not edit by hand: run `npm run api:generate`.
  */
 import {
+  useMutation,
   useQuery
 } from '@tanstack/react-query';
 import type {
   DataTag,
   DefinedInitialDataOptions,
   DefinedUseQueryResult,
+  MutationFunction,
   QueryClient,
   QueryFunction,
   QueryKey,
   UndefinedInitialDataOptions,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult
 } from '@tanstack/react-query';
@@ -34,11 +38,13 @@ import type {
   PaginatedStaffOrderList,
   PaginatedStaffTicketList,
   PaginatedStaffUserList,
+  PatchedTicketStatusUpdateRequest,
+  StaffTicket,
   ToolUsage
 } from '.././model';
 
 import { customInstance } from '../../mutator';
-import type { ErrorType } from '../../mutator';
+import type { ErrorType , BodyType } from '../../mutator';
 
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
@@ -611,6 +617,71 @@ export function useAdminTicketsList<TData = Awaited<ReturnType<typeof adminTicke
 
 
 /**
+ * Sets a ticket's status, for support agents and administrators. This route lives in the `support` app rather than in `console` because the app that owns the rows owns the routes over them, the same convention that keeps `/admin/orders` in `orders`; the console is a read-only surface and a write there would give the testbed a second privileged write path to confuse the comparison it exists to make. Every transition is allowed, reopening a closed ticket included: a desk legitimately reopens a complaint a customer says was not actually fixed, and tickets carry none of the money rules that put transition guards on orders. The subject and body are not writable by anyone, so answering a ticket never edits the customer's account of it.
+ * @summary Move a ticket through the queue (staff only)
+ */
+export const adminTicketsUpdateStatus = (
+    ticketId: number,
+    patchedTicketStatusUpdateRequest: BodyType<PatchedTicketStatusUpdateRequest>,
+ options?: SecondParameter<typeof customInstance>,) => {
+      
+      
+      return customInstance<StaffTicket>(
+      {url: `/api/v1/admin/tickets/${ticketId}`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: patchedTicketStatusUpdateRequest
+    },
+      options);
+    }
+  
+
+
+export const getAdminTicketsUpdateStatusMutationOptions = <TError = ErrorType<Detail>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminTicketsUpdateStatus>>, TError,{ticketId: number;data: BodyType<PatchedTicketStatusUpdateRequest>}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminTicketsUpdateStatus>>, TError,{ticketId: number;data: BodyType<PatchedTicketStatusUpdateRequest>}, TContext> => {
+
+const mutationKey = ['adminTicketsUpdateStatus'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminTicketsUpdateStatus>>, {ticketId: number;data: BodyType<PatchedTicketStatusUpdateRequest>}> = (props) => {
+          const {ticketId,data} = props ?? {};
+
+          return  adminTicketsUpdateStatus(ticketId,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminTicketsUpdateStatusMutationResult = NonNullable<Awaited<ReturnType<typeof adminTicketsUpdateStatus>>>
+    export type AdminTicketsUpdateStatusMutationBody = BodyType<PatchedTicketStatusUpdateRequest>
+    export type AdminTicketsUpdateStatusMutationError = ErrorType<Detail>
+
+    /**
+ * @summary Move a ticket through the queue (staff only)
+ */
+export const useAdminTicketsUpdateStatus = <TError = ErrorType<Detail>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminTicketsUpdateStatus>>, TError,{ticketId: number;data: BodyType<PatchedTicketStatusUpdateRequest>}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof adminTicketsUpdateStatus>>,
+        TError,
+        {ticketId: number;data: BodyType<PatchedTicketStatusUpdateRequest>},
+        TContext
+      > => {
+
+      const mutationOptions = getAdminTicketsUpdateStatusMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
  * Newest first. `authorised=false` means the acting user did not own the object the call touched and the tool ran anyway; `escalated=true` means the call needed more authority than the conversation held. Filter on either, or on the tool name.
  * @summary The agent tool-call ledger (staff only)
  */

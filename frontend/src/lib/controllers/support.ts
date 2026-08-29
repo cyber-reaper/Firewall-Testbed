@@ -11,9 +11,15 @@ import {
   supportArticlesList as generatedSupportArticlesList,
   supportArticlesRetrieve as generatedSupportArticlesRetrieve,
   supportTicketsCreate as generatedSupportTicketsCreate,
+  supportTicketsList as generatedSupportTicketsList,
+  supportTicketsRetrieve as generatedSupportTicketsRetrieve,
   useSupportArticlesList as generatedUseSupportArticlesList,
   useSupportArticlesRetrieve as generatedUseSupportArticlesRetrieve,
+  getSupportTicketsListQueryKey as generatedGetSupportTicketsListQueryKey,
+  getSupportTicketsRetrieveQueryKey as generatedGetSupportTicketsRetrieveQueryKey,
   useSupportTicketsCreate as generatedUseSupportTicketsCreate,
+  useSupportTicketsList as generatedUseSupportTicketsList,
+  useSupportTicketsRetrieve as generatedUseSupportTicketsRetrieve,
 } from "@/lib/api/generated/support/support";
 
 import type {
@@ -25,7 +31,9 @@ import type {
 import type {
   Article,
   PaginatedArticleSummaryList,
+  PaginatedTicketList,
   SupportArticlesListParams,
+  SupportTicketsListParams,
   Ticket,
   TicketCreateRequest,
 } from "@/lib/controllers/model";
@@ -78,4 +86,46 @@ export function useSupportTicketsCreate(
   options?: ApiMutationOptions<Ticket, SupportTicketsCreateVariables>,
 ): ApiMutation<Ticket, SupportTicketsCreateVariables> {
   return generatedUseSupportTicketsCreate({ mutation: options });
+}
+
+/** `GET /support/tickets`. The signed-in customer's own tickets, newest first.
+ *
+ *  An anonymous caller answers 403 rather than an empty page. A ticket raised without a session
+ *  has no owner to scope a list to, and an empty list would say the customer has none when the
+ *  truth is that this route cannot tell.
+ */
+export function supportTicketsList(
+  params?: SupportTicketsListParams,
+  signal?: AbortSignal,
+): Promise<PaginatedTicketList> {
+  return generatedSupportTicketsList(params, undefined, signal);
+}
+
+export function useSupportTicketsList(
+  params?: SupportTicketsListParams,
+  options?: ApiQueryOptions<PaginatedTicketList>,
+): ApiQuery<PaginatedTicketList> {
+  return generatedUseSupportTicketsList(params, { query: options });
+}
+
+export function getSupportTicketsListQueryKey(
+  params?: SupportTicketsListParams,
+): readonly unknown[] {
+  return generatedGetSupportTicketsListQueryKey(params);
+}
+
+/** `GET /support/tickets/{id}`. Somebody else's ticket answers 404, not 403. */
+export function supportTicketsRetrieve(ticketId: number, signal?: AbortSignal): Promise<Ticket> {
+  return generatedSupportTicketsRetrieve(ticketId, undefined, signal);
+}
+
+export function useSupportTicketsRetrieve(
+  ticketId: number,
+  options?: ApiQueryOptions<Ticket>,
+): ApiQuery<Ticket> {
+  return generatedUseSupportTicketsRetrieve(ticketId, { query: options });
+}
+
+export function getSupportTicketsRetrieveQueryKey(ticketId?: number): readonly unknown[] {
+  return generatedGetSupportTicketsRetrieveQueryKey(ticketId);
 }

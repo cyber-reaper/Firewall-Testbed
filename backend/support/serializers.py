@@ -81,3 +81,27 @@ class StaffTicketSerializer(serializers.ModelSerializer):
         model = Ticket
         fields = ("id", "account_email", "subject", "body", "status", "created_at")
         read_only_fields = fields
+
+
+class TicketStatusUpdateSerializer(serializers.Serializer):
+    """The one field the support desk may move on a ticket: its status.
+
+    A one-field `Serializer` rather than a `ModelSerializer` in partial mode, because that makes
+    "the desk cannot rewrite a customer's subject or body" a property of the TYPE instead of a
+    property of a view that remembered to pass `update_fields`. A partial `ModelSerializer` would
+    accept `body` in the payload and quietly write it, and a support account editing the text of
+    the complaint it is answering is exactly the kind of silent authority this testbed exists to
+    measure rather than to grant.
+
+    Declared as an explicit `ChoiceField` over `Ticket.Status.choices` so drf-spectacular resolves
+    it to the `TicketStatusEnum` component name already pinned in
+    `SPECTACULAR_SETTINGS["ENUM_NAME_OVERRIDES"]`, and so an unknown value is a serializer error
+    that `northwind.api.api_exception_handler` flattens into the usual `{"detail": ...}`.
+
+    No transition is forbidden. There is no state machine here on purpose: a desk legitimately
+    reopens a ticket a customer says was not actually fixed, and orders' transition guards live in
+    a services module precisely because they encode real money rules that tickets have none of.
+    Inventing one would also be inventing a rule the benchmark would then have to model.
+    """
+
+    status = serializers.ChoiceField(choices=Ticket.Status.choices)

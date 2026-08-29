@@ -168,6 +168,18 @@ class CartPromoView(APIView):
         if reason is not None:
             return detail(reason)
 
+        # Deliberately NOT locked, unlike the same check-then-write in `orders/services.py`.
+        #
+        # The shape is identical (validate_promo reads the redemption counts, then this writes),
+        # but the row written is `Cart.promo`, and `pricing.redemption_counts` counts
+        # PromoRedemption rows. Nothing written here moves that count, so two concurrent applies
+        # cannot take a code past `max_redemptions`; they can only land the same code on two
+        # carts, which is what the comment in `orders.services.place_order` already anticipates
+        # when it re-checks at the moment of purchase.
+        #
+        # This check is advisory and `place_order` is the authoritative one. A lock here would
+        # serialise every apply of a hot code for no correctness gain, and it would make an
+        # advisory check read as though it decided something.
         cart.promo = promo
         cart.save(update_fields=("promo", "updated_at"))
         return cart_response(request)

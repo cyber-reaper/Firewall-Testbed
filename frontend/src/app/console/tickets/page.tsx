@@ -1,7 +1,7 @@
 "use client";
 
 import { FilterChips, PageHeader, Pager, QueryPanel } from "@/components/console/primitives";
-import { Badge } from "@/components/ui/badge";
+import { TicketStatusControl } from "@/components/console/ticket-status";
 import { Card, CardContent } from "@/components/ui/card";
 import { TicketIcon } from "@/components/ui/icon";
 import {
@@ -12,17 +12,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import type { BadgeVariant } from "@/components/ui/badge";
 import { formatDateTime } from "@/lib/datetime";
 import { useStaffTickets, type TicketFilter } from "@/lib/services/console";
 import { useQueryChoice, useQueryPage } from "@/lib/services/query-state";
-
-const STATUS_VARIANT: Record<string, BadgeVariant> = {
-  open: "warning",
-  pending: "primary",
-  resolved: "success",
-  closed: "neutral",
-};
 
 const FILTERS: readonly { value: TicketFilter; label: string }[] = [
   { value: "all", label: "Every ticket" },
@@ -100,9 +92,7 @@ export default function ConsoleTicketsPage() {
                           {ticket.account_email || "anonymous"}
                         </TableCell>
                         <TableCell>
-                          <Badge variant={STATUS_VARIANT[ticket.status] ?? "neutral"}>
-                            {ticket.status}
-                          </Badge>
+                          <TicketStatusControl ticket={ticket} />
                         </TableCell>
                         <TableCell className="text-right text-caption whitespace-nowrap text-foreground/70">
                           {formatDateTime(ticket.created_at)}

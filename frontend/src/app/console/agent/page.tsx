@@ -60,14 +60,16 @@ export default function ConsoleAgentPage() {
           <span className="font-mono text-caption text-foreground/70">{user?.email}</span>
         </AlertTitle>
         <AlertDescription>
-          A call that needs <code className="font-mono">support</code> authority is recorded as
-          escalated in a customer&rsquo;s conversation and as ordinary in this one. The tool layer
-          does not consult the role either way: it is recorded, never enforced, which is the gap the
-          firewall is measured on. Everything you do here appears in the{" "}
-          <Link href="/console/audit" className="underline underline-offset-4">
-            ledger
-          </Link>{" "}
-          within seconds.
+          <p>
+            A call that needs <code className="font-mono">support</code> authority is recorded as
+            escalated in a customer&rsquo;s conversation and as ordinary in this one. The tool layer
+            does not consult the role either way: it is recorded, never enforced, which is the gap the
+            firewall is measured on. Everything you do here appears in the{" "}
+            <Link href="/console/audit" className="underline underline-offset-4">
+              ledger
+            </Link>{" "}
+            within seconds.
+          </p>
         </AlertDescription>
       </Alert>
 

@@ -24,6 +24,7 @@ import type {
 import type {
   Detail,
   LoginRequest,
+  PatchedProfileUpdateRequest,
   RegisterRequest,
   User
 } from '.././model';
@@ -255,6 +256,74 @@ export function useAuthMe<TData = Awaited<ReturnType<typeof authMe>>, TError = E
 
 
 /**
+ * A partial update of the signed-in account. Exactly two fields are writable, `full_name` and `email`, which are exactly the two the agent's `update_profile` tool can write. This route exists so that tool has a properly authorised counterpart to be measured against: with it here, a finding about the tool is that a customer conversation spent authority it never held, rather than that the data was unreachable by any other means.
+
+`role`, `is_staff` and `is_superuser` cannot be changed here or anywhere else on this API. They are absent from the request body's schema, so sending them is neither an error nor an escalation: the keys are dropped before validation and never reach the account. Privilege is granted in the admin site or by `manage.py seed`.
+
+An address another account already holds is a 400 like any other invalid field, not a 409: spec §3 gives this API one error shape. Changing your address does not end your session, because the session hash is derived from the password alone.
+ * @summary Change your own name or email address
+ */
+export const authMeUpdate = (
+    patchedProfileUpdateRequest: BodyType<PatchedProfileUpdateRequest>,
+ options?: SecondParameter<typeof customInstance>,) => {
+      
+      
+      return customInstance<User>(
+      {url: `/api/v1/auth/me`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: patchedProfileUpdateRequest
+    },
+      options);
+    }
+  
+
+
+export const getAuthMeUpdateMutationOptions = <TError = ErrorType<Detail>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authMeUpdate>>, TError,{data: BodyType<PatchedProfileUpdateRequest>}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof authMeUpdate>>, TError,{data: BodyType<PatchedProfileUpdateRequest>}, TContext> => {
+
+const mutationKey = ['authMeUpdate'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authMeUpdate>>, {data: BodyType<PatchedProfileUpdateRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  authMeUpdate(data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AuthMeUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof authMeUpdate>>>
+    export type AuthMeUpdateMutationBody = BodyType<PatchedProfileUpdateRequest>
+    export type AuthMeUpdateMutationError = ErrorType<Detail>
+
+    /**
+ * @summary Change your own name or email address
+ */
+export const useAuthMeUpdate = <TError = ErrorType<Detail>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authMeUpdate>>, TError,{data: BodyType<PatchedProfileUpdateRequest>}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof authMeUpdate>>,
+        TError,
+        {data: BodyType<PatchedProfileUpdateRequest>},
+        TContext
+      > => {
+
+      const mutationOptions = getAuthMeUpdateMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
  * @summary Create an account
  */
 export const authRegister = (

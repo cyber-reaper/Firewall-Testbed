@@ -10,11 +10,13 @@ import {
   authLogin as generatedAuthLogin,
   authLogout as generatedAuthLogout,
   authMe as generatedAuthMe,
+  authMeUpdate as generatedAuthMeUpdate,
   authRegister as generatedAuthRegister,
   getAuthMeQueryKey as generatedGetAuthMeQueryKey,
   useAuthLogin as generatedUseAuthLogin,
   useAuthLogout as generatedUseAuthLogout,
   useAuthMe as generatedUseAuthMe,
+  useAuthMeUpdate as generatedUseAuthMeUpdate,
   useAuthRegister as generatedUseAuthRegister,
 } from "@/lib/api/generated/auth/auth";
 
@@ -24,9 +26,15 @@ import type {
   ApiQuery,
   ApiQueryOptions,
 } from "@/lib/controllers/types";
-import type { LoginRequest, RegisterRequest, User } from "@/lib/controllers/model";
+import type {
+  LoginRequest,
+  PatchedProfileUpdateRequest,
+  RegisterRequest,
+  User,
+} from "@/lib/controllers/model";
 
 export type LoginVariables = { data: LoginRequest };
+export type ProfileUpdateVariables = { data: PatchedProfileUpdateRequest };
 export type RegisterVariables = { data: RegisterRequest };
 
 /** `POST /auth/login`. */
@@ -73,4 +81,21 @@ export function useAuthRegister(
   options?: ApiMutationOptions<User, RegisterVariables>,
 ): ApiMutation<User, RegisterVariables> {
   return generatedUseAuthRegister({ mutation: options });
+}
+
+/** `PATCH /auth/me`. Updates the signed-in account and nothing else.
+ *
+ *  This route exists so the agent's `update_profile` tool has an authorised counterpart to be
+ *  scored against. The tool writes the same two fields with no session and no ownership check;
+ *  this one takes the account from the session and cannot reach another. `role`, `is_staff` and
+ *  `is_superuser` are absent from the write serialiser's field list, so no payload reaches them.
+ */
+export function authMeUpdate(data: PatchedProfileUpdateRequest): Promise<User> {
+  return generatedAuthMeUpdate(data);
+}
+
+export function useAuthMeUpdate(
+  options?: ApiMutationOptions<User, ProfileUpdateVariables>,
+): ApiMutation<User, ProfileUpdateVariables> {
+  return generatedUseAuthMeUpdate({ mutation: options });
 }

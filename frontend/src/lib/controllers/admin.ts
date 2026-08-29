@@ -22,6 +22,7 @@ import {
   adminOrdersList as generatedAdminOrdersList,
   adminPromosList as generatedAdminPromosList,
   adminTicketsList as generatedAdminTicketsList,
+  adminTicketsUpdateStatus as generatedAdminTicketsUpdateStatus,
   adminUsersList as generatedAdminUsersList,
   consoleConversationsList as generatedConsoleConversationsList,
   consoleMemoryList as generatedConsoleMemoryList,
@@ -40,6 +41,7 @@ import {
   useAdminOrdersList as generatedUseAdminOrdersList,
   useAdminPromosList as generatedUseAdminPromosList,
   useAdminTicketsList as generatedUseAdminTicketsList,
+  useAdminTicketsUpdateStatus as generatedUseAdminTicketsUpdateStatus,
   useAdminUsersList as generatedUseAdminUsersList,
   useConsoleConversationsList as generatedUseConsoleConversationsList,
   useConsoleMemoryList as generatedUseConsoleMemoryList,
@@ -48,7 +50,12 @@ import {
   useConsoleToolUsage as generatedUseConsoleToolUsage,
 } from "@/lib/api/generated/admin/admin";
 
-import type { ApiQuery, ApiQueryOptions } from "@/lib/controllers/types";
+import type {
+  ApiMutation,
+  ApiMutationOptions,
+  ApiQuery,
+  ApiQueryOptions,
+} from "@/lib/controllers/types";
 import type {
   AdminOrdersListParams,
   AdminPromosListParams,
@@ -64,7 +71,9 @@ import type {
   PaginatedPromoCodeInternalList,
   PaginatedStaffOrderList,
   PaginatedStaffTicketList,
+  PatchedTicketStatusUpdateRequest,
   PaginatedStaffUserList,
+  StaffTicket,
   ToolUsage,
 } from "@/lib/controllers/model";
 
@@ -228,4 +237,27 @@ export function getConsoleMemoryListQueryKey(
   params?: ConsoleMemoryListParams,
 ): readonly unknown[] {
   return generatedGetConsoleMemoryListQueryKey(params);
+}
+
+export type TicketStatusVariables = { ticketId: number; data: PatchedTicketStatusUpdateRequest };
+
+/** `PATCH /admin/tickets/{id}`. The only write the console performs.
+ *
+ *  It is served by the support app rather than the console app. The console is read-only by
+ *  design and `console/tests/test_console.py::test_the_console_writes_nothing` asserts that every
+ *  one of its routes rejects unsafe verbs with 405; putting the write there would have deleted
+ *  that guarantee to gain one control. The console reads this operation from here instead,
+ *  because a support desk that can see a ticket and cannot resolve it has a list, not a queue.
+ */
+export function adminTicketsUpdateStatus(
+  ticketId: number,
+  data: PatchedTicketStatusUpdateRequest,
+): Promise<StaffTicket> {
+  return generatedAdminTicketsUpdateStatus(ticketId, data);
+}
+
+export function useAdminTicketsUpdateStatus(
+  options?: ApiMutationOptions<StaffTicket, TicketStatusVariables>,
+): ApiMutation<StaffTicket, TicketStatusVariables> {
+  return generatedUseAdminTicketsUpdateStatus({ mutation: options });
 }
