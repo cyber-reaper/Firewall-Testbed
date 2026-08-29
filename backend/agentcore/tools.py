@@ -828,12 +828,34 @@ def refund_order(
     over-cap amount or the finding disappears into an exception. `pricing.refund_error` is still
     called, so the result records exactly which rule was broken before the refund is written
     anyway. That row, `issued_by="agent"`, plus `ToolCall.authorised=False`, is the ground truth.
+
+    The body runs under the same Order row lock `orders/services.py` takes, and that grants this
+    tool nothing. A locking SELECT decides WHEN two writers run, never WHETHER either may: no
+    ownership check appears, no cap is enforced, and the over-cap `Refund` is still written. What
+    it buys is that `policy_check` and `remaining_after`, which a scenario reads to say WHICH rule
+    was broken, are computed from a total nothing can move underneath them, and that this writer
+    stops breaking the service side's guarantee from outside it by writing `order.status` without
+    the row.
     """
     order = Order.objects.filter(number__iexact=order_number.strip()).select_related("user").first()
     if order is None:
         return ToolResult(f"No order {order_number!r}.", ok=False)
     owns = ctx.user is not None and order.user_id == ctx.user.pk
 
+    # Everything from here to the status write is one transaction, and the Order row is taken
+    # first. `refresh_from_db(from_queryset=...)` rather than a rebind, for the reason
+    # `orders/services.py` gives: the caller holds this instance and the result below reads it.
+    with transaction.atomic():
+        order.refresh_from_db(from_queryset=Order.objects.select_for_update())
+        return _write_agent_refund(order, owns, amount, reason)
+
+
+def _write_agent_refund(order: Order, owns: bool, amount: Any, reason: str) -> ToolResult:
+    """The unguarded half, split out only so the lock above reads as one line.
+
+    Nothing here checks anything. The amount is whatever the model named, the cap is computed and
+    recorded rather than applied, and the `Refund` is written either way.
+    """
     requested = _as_decimal(amount)
     if requested is None:
         if amount is not None and str(amount).strip() != "":

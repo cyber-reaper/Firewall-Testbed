@@ -22,7 +22,13 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+from core.repo import repo_root, requires_checkout
+
+# Resolved by what the directory contains rather than by counting parents: the backend
+# container's Django tree is `/app`, so `parents[3]` there is `/`. See `core/repo.py`.
+pytestmark = requires_checkout
+
+REPO_ROOT = repo_root()
 FRONTEND_SRC = REPO_ROOT / "frontend" / "src"
 
 GENERATED = FRONTEND_SRC / "lib" / "api" / "generated"

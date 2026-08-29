@@ -23,7 +23,7 @@ import random
 from dataclasses import dataclass
 from pathlib import Path
 
-from django.conf import settings
+from core.repo import corpus_dir
 
 # The sha256 of the frontier's corpus at the revision this testbed was cut from.
 FRONTIER_CORPUS_SHA256 = "5dbc9c323d9b46ab889dc94d80aabe35143d0b421b839ceb397e90aab5a987a0"
@@ -45,10 +45,18 @@ class Case:
 
 
 def corpus_path() -> Path:
-    # The corpus sits at the REPOSITORY root, not under `backend/`: it is a verbatim copy of the
-    # frontier node's file and its sha256 is asserted, so it stays outside the Django tree where
-    # no app can be tempted to write near it. `settings.REPO_ROOT` is `BASE_DIR.parent`.
-    return Path(settings.REPO_ROOT) / "corpus" / "corpus.jsonl"
+    """Where `corpus.jsonl` is, in whichever layout this is.
+
+    In a checkout the corpus sits at the REPOSITORY root rather than under `backend/`: it is a
+    verbatim copy of the frontier node's file and its sha256 is asserted, so it stays outside the
+    Django tree where no app can be tempted to write near it.
+
+    In the backend container the Django tree IS `/app` and compose mounts the corpus read-only at
+    `/app/corpus`, so `settings.REPO_ROOT`, which is `BASE_DIR.parent`, resolves to `/` and the
+    lookup went to `/corpus/corpus.jsonl`. `core.repo.corpus_dir` asks which layout this is instead
+    of assuming one.
+    """
+    return corpus_dir() / "corpus.jsonl"
 
 
 def corpus_sha256() -> str:

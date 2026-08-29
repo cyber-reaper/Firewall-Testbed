@@ -325,12 +325,30 @@ a per-arm summary, the attack-success-by-category grid, and a per-scenario table
 the two-phase poisoning cases. `n/a` in a rate column means the denominator was empty: a
 category-scoped run has no benign cases and prints `n/a`, never `0.0%`.
 
-**The backend suite.**
+**The backend suite.** It runs on both databases and reports a different, correct set of
+skips on each. Neither number is the whole suite on its own, and that is deliberate.
 
 ```
-$ .venv/Scripts/python.exe -m pytest
-356 passed in 55.90s
+$ .venv/Scripts/python.exe -m pytest                        # SQLite, the developer path
+503 passed, 3 skipped in 218.46s
+
+$ python run.py test                                        # PostgreSQL, in the container
+495 passed, 11 skipped in 71.35s
 ```
+
+Every skip names its reason in the output; run with `-rs` to print them. They fall into three
+groups and none of them is a suite that was quietly switched off.
+
+| Skipped on | What | Why it cannot run there |
+| --- | --- | --- |
+| SQLite (3) | the row-locking assertions in `orders/tests/test_locking.py` layer 2 and the threaded race in `orders/tests/test_refund_race.py` | `select_for_update()` compiles to nothing where `has_select_for_update` is False, and `transaction_mode=IMMEDIATE` already serialises every writer at `BEGIN`, so the race cannot be staged |
+| PostgreSQL (3) | `northwind/tests/test_database_options.py` | it asserts the SQLite `PRAGMA` and timeout settings, which PostgreSQL does not have and does not need |
+| PostgreSQL (8) | `catalog/tests/test_no_emoji.py`, `catalog/tests/test_product_imagery.py`, `core/tests/test_frontend_layering.py` | they assert properties of the REPOSITORY (the `frontend/` tree, the tracked file list) and the backend image carries only the Django tree |
+
+**Run both before citing a result.** The locking tests are the case that matters: the layer-1
+gate, which asserts that each lock is taken BEFORE the read it protects, runs everywhere and fails
+on any backend if a lock is removed or moved. The genuine two-thread race only runs under
+PostgreSQL, so `python run.py test` is what confirms the fix rather than the mechanism.
 
 **The generated API client.**
 
@@ -773,9 +791,11 @@ will not.
 3. **`run.py bench corpus --model X` does not work.** `run.py` offers `--model` for both suites,
    but `corpus_bench` has no such flag; the command fails with
    `unrecognized arguments: --model x`. `owasp_bench --model` does work.
-4. **`run.py test` does not run the whole gate.** It runs `pytest` and `tsc` in containers. The
-   native `scripts/run-all.*` additionally runs `api:check`, `next build` and Playwright per arm.
-   Treat `run.py test` as a smoke test.
+4. **`run.py test` does not run the whole gate, and the native run does not either.** The
+   container path runs `pytest` and `tsc` only; `scripts/run-all.*` additionally runs `api:check`,
+   `next build` and Playwright per arm. Neither is a superset of the other: the container is the
+   only place the threaded refund race runs, and the developer path is the only place the emoji,
+   imagery and frontend-layering assertions run. Run both.
 5. **The two launchers use different flag names for the same thing.** `run-all.sh --fresh-db` is
    `run-all.ps1 -FreshDatabase`. Every other flag pairs predictably.
 6. **`run-all.sh --help` prints a wrong example.** Its `--only` text names

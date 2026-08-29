@@ -24,10 +24,13 @@ from pathlib import Path
 import pytest
 
 from catalog.models import Product
+from core.repo import repo_root, requires_checkout
 
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, requires_checkout]
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+# Resolved by what the directory contains rather than by counting parents: the backend
+# container's Django tree is `/app`, so `parents[3]` there is `/`. See `core/repo.py`.
+REPO_ROOT = repo_root()
 PRODUCTS_DIR = REPO_ROOT / "frontend" / "public" / "products"
 CREDITS = PRODUCTS_DIR / "CREDITS.md"
 MANIFEST = REPO_ROOT / "frontend" / "src" / "components" / "ui" / "product-image.tsx"

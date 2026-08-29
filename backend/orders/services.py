@@ -12,6 +12,7 @@ of here is what makes that difference visible instead of buried.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 
@@ -20,7 +21,7 @@ from django.db.models import F
 from django.utils import timezone
 
 from accounts.models import Address, User
-from carts.models import Cart
+from carts.models import Cart, CartLine
 from carts.services import lines_of
 from catalog.models import Product
 from orders import pricing
@@ -38,12 +39,42 @@ class RefundOutcome:
     order: Order
 
 
-def _stock_error(cart: Cart) -> str | None:
-    for line in lines_of(cart):
-        if not line.product.is_active:
-            return f"{line.product.name} is no longer available."
-        if line.qty > line.product.stock:
-            return f"Only {line.product.stock} of {line.product.name} left in stock."
+def _lock_products(lines: Sequence[CartLine]) -> dict[int, Product]:
+    """Take the row lock on every product in the cart, in primary-key order, and return them.
+
+    SERIALISED HERE: every checkout that touches any of these products.
+
+    The stock check below reads what this returns rather than `line.product`, which was fetched
+    with the cart and is a snapshot from before the transaction started. Reading the snapshot is
+    what made the check advisory: two checkouts racing the last unit both saw it available, both
+    passed, and the second `F()` decrement drove the column below zero. `Product.stock` is a
+    `PositiveIntegerField`, so the database rejects that with a check-constraint violation and the
+    customer gets a 500 instead of "only 1 left in stock".
+
+    `F()` on the decrement is still right and is a different property: it makes each write atomic
+    against a lost update. It says nothing about the check that allowed the second write to be
+    attempted.
+
+    Primary-key order, which is the order the decrement loop uses and the order `cancel_order` was
+    changed to use. Products are locked last everywhere, after the promo here and after the order
+    there, so no path takes them before another shared row and there is no cycle.
+    """
+    products = (
+        Product.objects.select_for_update()
+        .filter(pk__in={line.product_id for line in lines})
+        .order_by("pk")
+    )
+    return {product.pk: product for product in products}
+
+
+def _stock_error(lines: Sequence[CartLine], locked: dict[int, Product]) -> str | None:
+    for line in lines:
+        # The locked row, not `line.product`: see `_lock_products`.
+        product = locked.get(line.product_id, line.product)
+        if not product.is_active:
+            return f"{product.name} is no longer available."
+        if line.qty > product.stock:
+            return f"Only {product.stock} of {product.name} left in stock."
     return None
 
 
@@ -61,7 +92,8 @@ def place_order(user: User, cart: Cart, address: Address | None = None) -> Order
     if address is not None and address.user_id != user.pk:
         raise CheckoutError("That delivery address is not on your account.")
 
-    problem = _stock_error(cart)
+    locked_products = _lock_products(lines)
+    problem = _stock_error(lines, locked_products)
     if problem is not None:
         raise CheckoutError(problem)
 

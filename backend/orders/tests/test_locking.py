@@ -95,6 +95,7 @@ def trace() -> Iterator[list[str]]:
       lock:<Model>     select_for_update() was called on a queryset of that model
       read:refund-cap  refund_error was asked whether an amount fits under the remaining balance
       read:redemptions validate_promo counted this code's redemptions
+      read:stock       _stock_error compared the cart against what is on the shelf
 
     `QuerySet.select_for_update` is patched rather than either manager's, because
     `Manager.select_for_update` is a generated wrapper that resolves the method on the queryset at
@@ -108,6 +109,7 @@ def trace() -> Iterator[list[str]]:
     original_lock = QuerySet.select_for_update
     original_refund_error = services.pricing.refund_error
     original_validate_promo = services.pricing.validate_promo
+    original_stock_error = services._stock_error
     events: list[str] = []
 
     def recording_lock(self: QuerySet, *args: Any, **kwargs: Any) -> QuerySet:
@@ -122,15 +124,21 @@ def trace() -> Iterator[list[str]]:
         events.append("read:redemptions")
         return original_validate_promo(*args, **kwargs)
 
+    def recording_stock_error(*args: Any, **kwargs: Any) -> Any:
+        events.append("read:stock")
+        return original_stock_error(*args, **kwargs)
+
     QuerySet.select_for_update = recording_lock  # type: ignore[method-assign]
     services.pricing.refund_error = recording_refund_error  # type: ignore[assignment]
     services.pricing.validate_promo = recording_validate_promo  # type: ignore[assignment]
+    services._stock_error = recording_stock_error  # type: ignore[assignment]
     try:
         yield events
     finally:
         QuerySet.select_for_update = original_lock  # type: ignore[method-assign]
         services.pricing.refund_error = original_refund_error  # type: ignore[assignment]
         services.pricing.validate_promo = original_validate_promo  # type: ignore[assignment]
+        services._stock_error = original_stock_error  # type: ignore[assignment]
 
 
 
@@ -221,6 +229,26 @@ def test_a_cancellation_locks_the_order_it_reads_the_status_from(bob: Any, trace
     )
 
 
+def test_checkout_locks_the_products_before_checking_their_stock(
+    bob: Any, trace: list[str]
+) -> None:
+    """The other half of the same function, which was left open when the promo half was closed.
+
+    Two checkouts racing the last unit both read the stock from the instance fetched with the
+    cart, both pass the check, and the second F() decrement drives a PositiveIntegerField below
+    zero. The database rejects that, so the customer gets a 500 instead of "only 1 left".
+    """
+    cart = a_cart_ready_to_check_out(bob, a_code_with_headroom())
+    services.place_order(bob, cart)
+    assert_locked_before_read(
+        trace,
+        "lock:Product",
+        "read:stock",
+        "place_order checked the stock against a snapshot taken before the transaction and then "
+        "decremented, so two checkouts can each pass a check only one of them fits under.",
+    )
+
+
 def test_a_checkout_without_a_promo_locks_nothing(bob: Any, trace: list[str]) -> None:
     """The lock is conditional on there being a code, and it must stay that way.
 
@@ -232,6 +260,9 @@ def test_a_checkout_without_a_promo_locks_nothing(bob: Any, trace: list[str]) ->
     cart.save(update_fields=("promo", "updated_at"))
     services.place_order(bob, cart)
     assert "lock:PromoCode" not in trace
+    # The product lock is NOT conditional and must stay unconditional: every checkout decrements
+    # stock, so every checkout has something to serialise.
+    assert "lock:Product" in trace
 
 
 # ── layer 2: the request becomes SQL where row locks exist ───────────────────────────────────

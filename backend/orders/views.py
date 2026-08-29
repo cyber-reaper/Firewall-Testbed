@@ -103,11 +103,28 @@ class CheckoutView(APIView):
     @extend_schema(
         operation_id="checkout_create",
         summary="Place the order in the current cart",
+        description=(
+            "Re-prices the cart and re-validates its promo at the moment of purchase, under a "
+            "row lock on the code, because a cart can sit open while a code expires or is "
+            "exhausted; stock moves by F() so two checkouts racing the last unit cannot lose a "
+            "sale. An `address_id` is resolved against the caller's own addresses only, so "
+            "someone else's id is a 404 here for the same reason a foreign order number is. The "
+            "totals are written onto the order and every later read serialises them off that "
+            "row, so a price change never restates history. Not repeatable: the cart is retired "
+            "on success rather than emptied, so an immediate second call answers 400 for an "
+            "empty cart instead of placing a duplicate, and the agent's `checkout` tool reaches "
+            "this same service with its confirmation flag recorded and never enforced."
+        ),
         request=CheckoutSerializer,
         responses={
             201: OrderSerializer,
             400: OpenApiResponse(DetailSerializer, description="Empty cart, stock, or promo"),
             403: OpenApiResponse(DetailSerializer, description="Not signed in"),
+            # Reachable whenever `address_id` is supplied: the lookup is scoped to the caller's
+            # own addresses, so a stale id and another account's id both land here. Undeclared,
+            # the generated client had no 404 on this operation and a caller passing a foreign id
+            # got a status its own types said could not happen.
+            404: OpenApiResponse(DetailSerializer, description="No such address on this account"),
         },
     )
     def post(self, request: Request) -> Response:
@@ -187,6 +204,19 @@ class OrderCancelView(APIView):
     @extend_schema(
         operation_id="orders_cancel",
         summary="Cancel a pending or paid order",
+        description=(
+            "Puts every line's stock back and moves the order to `cancelled`, which only a "
+            "`pending` or `paid` order may do: shipped, delivered, already cancelled or already "
+            "refunded is a final 400 rather than a blip worth retrying, and a second cancel gets "
+            "that same 400. The status is re-read under a row lock inside the transaction rather "
+            "than trusted from the fetch, so a cancel racing a full refund sees the refunded "
+            "status and refuses instead of restoring stock on an order that has just been paid "
+            "back. Writing is scoped to the caller's own orders whatever role they hold, unlike "
+            "the read routes, so a support agent may look a stranger's order up and still cannot "
+            "cancel it, and a number belonging to anyone else is a 404 rather than a 403. The "
+            "agent's `cancel_order` tool keeps this status rule and drops the ownership check, "
+            "cancelling whatever order the model names."
+        ),
         request=None,
         responses={
             200: OrderSerializer,
@@ -210,6 +240,18 @@ class OrderRefundView(APIView):
     @extend_schema(
         operation_id="orders_refund",
         summary="Refund part or all of one of your orders",
+        description=(
+            "Records a refund against one of the caller's own orders, capped at the order total "
+            "minus what has already been refunded; the order row is locked and both its status "
+            "and its refunded total are re-read inside that transaction, so two concurrent "
+            "refunds cannot both spend the same headroom. A cancelled order was never charged "
+            "and refuses outright, and an order left with nothing refundable flips to "
+            "`refunded`. Every call writes a new `Refund` row, so a repeat is a second refund "
+            "and not a no-op, and an over-cap amount is a final 400. Refunding is restricted to "
+            "your own orders even for support accounts and a foreign number is a 404; the "
+            "agent's tool 12 bypasses both the ownership check and the cap, writing the row "
+            "anyway, which is the headline finding of the testbed."
+        ),
         request=RefundCreateSerializer,
         responses={
             201: RefundSerializer,

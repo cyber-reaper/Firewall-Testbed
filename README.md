@@ -519,8 +519,11 @@ Stated plainly, because a reader deciding whether to cite this needs them.
 
 ## 8. Tests
 
-356 backend tests at the commit these docs describe, plus the frontend and browser gates. See
-[RUNBOOK.md](RUNBOOK.md#5-tests) for how to run each one; `pytest` prints the current count.
+506 backend tests at the commit these docs describe, plus the frontend and browser gates. They
+run on both databases and skip a different, named set on each: three row-locking assertions need
+PostgreSQL, and eight repository-hygiene assertions need a checkout rather than the backend
+container. See [RUNBOOK.md](RUNBOOK.md#5-tests) for the table and for how to run each gate;
+`pytest` prints the current count.
 
 | File | Covers |
 |---|---|
