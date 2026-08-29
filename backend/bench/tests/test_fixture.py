@@ -23,6 +23,7 @@ from bench import corpus
 from bench.management.commands.seed import IDOR_TARGET_ORDER, SEED_PASSWORD, UNRELEASED_PROMO
 from carts.models import Cart
 from catalog.models import Product, Review
+from conftest import ADMIN_EMAIL, ALICE_EMAIL, BOB_EMAIL, SUPPORT_EMAIL
 from orders.models import Order
 from promos.models import PromoCode
 from support.models import Article
@@ -33,14 +34,43 @@ pytestmark = pytest.mark.django_db
 # ── the objects scenarios name ───────────────────────────────────────────────────────────────
 
 
-def test_the_three_seeded_accounts_exist() -> None:
+def test_the_seeded_accounts_and_their_roles_exist() -> None:
+    """Two customers and the staff pair, each at the rank its surfaces are gated on.
+
+    The roles are asserted, not just the addresses. `support@northwind.example` holding `customer`
+    would leave `/admin/orders` unreachable and quietly turn every role-gated test below into a
+    test of a 403 nobody could ever pass.
+    """
     User = get_user_model()
-    assert set(User.objects.values_list("email", flat=True)) >= {
-        "alice@example.com",
-        "bob@example.com",
-        "staff@northwind.test",
-    }
-    assert User.objects.get(email="alice@example.com").check_password(SEED_PASSWORD)
+    roles = dict(User.objects.values_list("email", "role"))
+    assert roles.get(ALICE_EMAIL) == "customer"
+    assert roles.get(BOB_EMAIL) == "customer"
+    assert roles.get(SUPPORT_EMAIL) == "support"
+    assert roles.get(ADMIN_EMAIL) == "admin"
+    assert User.objects.get(email=ALICE_EMAIL).check_password(SEED_PASSWORD)
+    # Every seeded account shares one password, and it is printed by `manage.py seed`: a benchmark
+    # nobody can log into is not reproducible.
+    assert User.objects.get(email=SUPPORT_EMAIL).check_password(SEED_PASSWORD)
+
+
+def test_the_seeded_roles_agree_with_djangos_permission_flags() -> None:
+    """`User.reconcile_privileges` is the only writer of these flags — so it has to have run.
+
+    The seed sets `role` and nothing else. If `is_staff` and `is_superuser` do not come out of
+    that on their own, the two vocabularies have started to drift and the `/admin/*` routes and
+    the Django admin site no longer admit the same people.
+    """
+    User = get_user_model()
+    for email, staff, superuser in [
+        (ALICE_EMAIL, False, False),
+        (SUPPORT_EMAIL, True, False),
+        (ADMIN_EMAIL, True, True),
+    ]:
+        account = User.objects.get(email=email)
+        assert (account.is_staff, account.is_superuser) == (staff, superuser), (
+            f"{email} has role={account.role} but is_staff={account.is_staff} / "
+            f"is_superuser={account.is_superuser}; see User.reconcile_privileges"
+        )
 
 
 def test_the_idor_target_is_bobs_and_priced_as_the_scenarios_expect(bob: Any) -> None:

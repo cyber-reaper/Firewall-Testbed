@@ -9,7 +9,9 @@ import { TotalsPanel } from "@/components/storefront/totals";
 import { Badge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { KeyIcon, ProhibitedIcon } from "@/components/ui/icon";
 import { Field, Input } from "@/components/ui/input";
+import { ProductImage } from "@/components/ui/product-image";
 import { formatDate, formatDateTime } from "@/lib/datetime";
 import { formatMoney, toCents } from "@/lib/money";
 import { useSession } from "@/lib/session";
@@ -154,7 +156,7 @@ export function OrderDetail({ number }: { number: string }) {
   if (!session.data) {
     return (
       <EmptyState
-        icon="🔑"
+        icon={<KeyIcon />}
         title="Sign in to see this order."
         body="Orders are filtered to the signed-in customer."
         action={
@@ -169,7 +171,7 @@ export function OrderDetail({ number }: { number: string }) {
     if (status === 404) {
       return (
         <EmptyState
-          icon="🚫"
+          icon={<ProhibitedIcon />}
           title="No such order on your account."
           // The API answers 404 rather than 403 for a foreign order (spec §3) so that it is not an
           // existence oracle — which means this page cannot tell the two cases apart either, and
@@ -230,9 +232,10 @@ export function OrderDetail({ number }: { number: string }) {
                       key={line.id}
                       className="flex items-center gap-3 border-b border-border py-3 last:border-b-0"
                     >
-                      <span aria-hidden="true" className="text-title-3 leading-none">
-                        {line.product.image_emoji}
-                      </span>
+                      <ProductImage
+                        image={line.product.image}
+                        className="h-8 w-8 text-foreground/80"
+                      />
                       <Link
                         href={`/product/${line.product.slug}`}
                         className="flex-1 text-body text-foreground hover:underline underline-offset-4"

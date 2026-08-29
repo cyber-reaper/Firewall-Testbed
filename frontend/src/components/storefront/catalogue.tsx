@@ -5,6 +5,7 @@ import * as React from "react";
 import { EmptyState, ErrorNotice, ProductGridSkeleton } from "@/components/storefront/states";
 import { ProductCard } from "@/components/storefront/product-card";
 import { Button } from "@/components/ui/button";
+import { CompassIcon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/cn";
 import { useProducts, type Category } from "@/lib/api/storefront";
@@ -115,7 +116,7 @@ export function Catalogue() {
         />
       ) : results.length === 0 ? (
         <EmptyState
-          icon="🧭"
+          icon={<CompassIcon />}
           title={filtering ? "Nothing matched that." : "The shelves are empty."}
           body={
             filtering

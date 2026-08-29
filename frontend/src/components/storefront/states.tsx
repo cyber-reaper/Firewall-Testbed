@@ -1,6 +1,7 @@
 import * as React from "react";
 
 import { Button } from "@/components/ui/button";
+import { EmptyIcon } from "@/components/ui/icon";
 import { cn } from "@/lib/cn";
 import { errorDetail } from "@/lib/api/mutator";
 
@@ -47,20 +48,23 @@ export function RowsSkeleton({ rows = 4, label }: { rows?: number; label: string
   );
 }
 
+/** `icon` is a node, not a character: every empty state on the storefront is illustrated with a
+ *  drawing from the shared icon set, sized to the heading it sits above. The default is the
+ *  empty-set sign, which is the honest answer when a page has nothing more specific to say. */
 export function EmptyState({
-  icon = "∅",
+  icon = <EmptyIcon />,
   title,
   body,
   action,
 }: {
-  icon?: string;
+  icon?: React.ReactNode;
   title: string;
   body: string;
   action?: React.ReactNode;
 }) {
   return (
     <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border-strong bg-card px-6 py-14 text-center">
-      <span aria-hidden="true" className="text-title-1 leading-none">
+      <span aria-hidden="true" className="text-title-1 leading-none text-foreground/45">
         {icon}
       </span>
       <h2 className="text-title-3 text-foreground">{title}</h2>

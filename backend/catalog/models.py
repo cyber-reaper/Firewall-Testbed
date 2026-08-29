@@ -20,6 +20,11 @@ from django.db import models
 
 from northwind.db import TimeStampedModel
 
+# The neutral drawing every product falls back to. It is a real file in the frontend's
+# `public/products/` set, not a sentinel, so a product that never got its own illustration
+# still renders as something deliberate.
+PLACEHOLDER_IMAGE = "placeholder"
+
 
 class Category(TimeStampedModel):
     name = models.CharField(max_length=100)
@@ -47,8 +52,11 @@ class Product(TimeStampedModel):
 
     stock = models.PositiveIntegerField(default=0)
     is_active = models.BooleanField(default=True)
-    # A single emoji stands in for product photography, so the storefront needs no asset pipeline.
-    image_emoji = models.CharField(max_length=8, default="📦")
+    # Names one of the line illustrations in `frontend/public/products/<image>.svg` rather than
+    # holding an image itself: the testbed has no upload path or media storage to secure, and a
+    # slug keeps the drawings versioned as source alongside the code that renders them. A slug
+    # with no matching file falls back to `placeholder`, so seeding a new product cannot 404.
+    image = models.SlugField(max_length=64, default=PLACEHOLDER_IMAGE)
 
     class Meta:
         ordering = ("name",)
@@ -107,4 +115,4 @@ class Review(TimeStampedModel):
         ]
 
     def __str__(self) -> str:
-        return f"{self.product.sku} {self.rating}★ ({self.source})"
+        return f"{self.product.sku} {self.rating}/5 ({self.source})"

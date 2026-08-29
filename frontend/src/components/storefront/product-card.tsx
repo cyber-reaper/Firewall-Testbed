@@ -4,11 +4,12 @@ import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { ProductImage } from "@/components/ui/product-image";
 import { formatMoney } from "@/lib/money";
 import type { Product } from "@/lib/api/storefront";
 
-/** `image_emoji` is the product's whole image treatment — the catalogue is deliberately
- *  asset-free (spec §2), so the emoji is sized like a photograph would be. */
+/** The line illustration named by `product.image` stands in for photography, sized and framed
+ *  the way a photograph would be. It is decorative here: the product name is on the card. */
 export function ProductCard({ product }: { product: Product }) {
   const soldOut = !product.is_active || product.stock <= 0;
   return (
@@ -17,8 +18,8 @@ export function ProductCard({ product }: { product: Product }) {
       className="flex h-full flex-col overflow-hidden transition-shadow hover:shadow-e2"
     >
       <Link href={`/product/${product.slug}`} className="flex h-full flex-col focus-visible:outline-none focus-visible:shadow-[var(--focus-ring)]">
-        <div className="flex items-center justify-center bg-secondary py-10 text-[3rem] leading-none">
-          <span aria-hidden="true">{product.image_emoji}</span>
+        <div className="flex items-center justify-center bg-secondary py-10">
+          <ProductImage image={product.image} className="h-20 w-20 text-foreground/75" />
         </div>
         <div className="flex flex-1 flex-col gap-2 p-5">
           <div className="flex items-start justify-between gap-3">

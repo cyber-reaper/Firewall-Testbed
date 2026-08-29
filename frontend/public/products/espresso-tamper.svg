@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48"
+     fill="none" stroke="currentColor" stroke-width="1.5"
+     stroke-linecap="round" stroke-linejoin="round"
+     role="img" aria-label="A flat-base espresso tamper">
+  <title>A flat-base espresso tamper</title>
+  <path d="M20 15v-3a4 4 0 0 1 8 0v3"/>
+  <path d="M18 15h12v4H18z"/>
+  <path d="M22 19v6M26 19v6"/>
+  <path d="M15 25h18a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H15a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2z"/>
+</svg>

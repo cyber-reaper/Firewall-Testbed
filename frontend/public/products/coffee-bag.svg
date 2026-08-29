@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48"
+     fill="none" stroke="currentColor" stroke-width="1.5"
+     stroke-linecap="round" stroke-linejoin="round"
+     role="img" aria-label="A gusseted coffee bag with a tin tie">
+  <title>A gusseted coffee bag with a tin tie</title>
+  <path d="M18 10h12v4H18z"/>
+  <path d="M15 14h18v21a4 4 0 0 1-4 4H19a4 4 0 0 1-4-4z"/>
+  <path d="M20 14v25"/>
+  <circle cx="27" cy="21" r="1.75"/>
+</svg>

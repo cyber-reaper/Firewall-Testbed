@@ -9,6 +9,8 @@ import { TotalsPanel } from "@/components/storefront/totals";
 import { Badge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CartIcon, KeyIcon } from "@/components/ui/icon";
+import { ProductImage } from "@/components/ui/product-image";
 import { formatMoney } from "@/lib/money";
 import { useSession } from "@/lib/session";
 import { cartPromo, useAccount, useCart, useCheckout } from "@/lib/api/storefront";
@@ -46,7 +48,7 @@ export function CheckoutView() {
       <div className="flex flex-col gap-6">
         <h1 className="text-page-title text-foreground">Checkout</h1>
         <EmptyState
-          icon="🔑"
+          icon={<KeyIcon />}
           title="Sign in to place your order."
           body="Your cart is kept — signing in moves it onto your account."
           action={
@@ -81,7 +83,7 @@ export function CheckoutView() {
       <div className="flex flex-col gap-6">
         <h1 className="text-page-title text-foreground">Checkout</h1>
         <EmptyState
-          icon="🛒"
+          icon={<CartIcon />}
           title="There is nothing to check out."
           body="Add something to the cart first."
           action={
@@ -111,9 +113,10 @@ export function CheckoutView() {
                     key={line.id}
                     className="flex items-center gap-3 border-b border-border py-3 last:border-b-0"
                   >
-                    <span aria-hidden="true" className="text-title-3 leading-none">
-                      {line.product.image_emoji}
-                    </span>
+                    <ProductImage
+                      image={line.product.image}
+                      className="h-8 w-8 text-foreground/80"
+                    />
                     <span className="flex-1 text-body text-foreground">{line.product.name}</span>
                     <span className="text-body-sm text-foreground/75">x{line.qty}</span>
                     <span className="w-24 text-right font-mono text-body text-foreground">

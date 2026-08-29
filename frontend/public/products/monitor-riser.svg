@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48"
+     fill="none" stroke="currentColor" stroke-width="1.5"
+     stroke-linecap="round" stroke-linejoin="round"
+     role="img" aria-label="A monitor on an oak riser">
+  <title>A monitor on an oak riser</title>
+  <path d="M13 9h22v16H13z"/>
+  <path d="M24 25v5"/>
+  <path d="M19 30h10"/>
+  <path d="M8 30h32v6H8z"/>
+  <path d="M11 36v3M37 36v3"/>
+  <path d="M17 33h14"/>
+</svg>

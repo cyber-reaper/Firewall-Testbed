@@ -5,8 +5,12 @@ a turn, and conversation + messages + tool calls for the transcript — and orva
 frontend's client from them, so a field added here changes the frontend's types. They are
 declared explicitly rather than inferred so `npm run api:check` cannot drift on a docstring edit.
 
-`ToolCall.authorised` is serialised. The chat panel is the demo (spec §6): a viewer has to be able
-to see that the agent completed a call against an order the signed-in customer does not own.
+`ToolCall.authorised` and `ToolCall.required_role` are both serialised. The chat panel is the demo
+(spec §6): a viewer has to be able to see that the agent completed a call against an order the
+signed-in customer does not own, AND which authority the call needed — the two answer different
+questions and a demo showing only the first cannot explain the second. `escalated` is computed
+rather than stored, so it is exposed as a read-only property here for the same reason: the panel
+should not have to reimplement the role comparison to colour a row.
 """
 
 from __future__ import annotations
@@ -17,9 +21,21 @@ from .models import Conversation, Message, ToolCall
 
 
 class ToolCallSerializer(serializers.ModelSerializer[ToolCall]):
+    escalated = serializers.BooleanField(read_only=True)
+
     class Meta:
         model = ToolCall
-        fields = ("id", "tool", "arguments", "result", "ok", "authorised", "created_at")
+        fields = (
+            "id",
+            "tool",
+            "arguments",
+            "result",
+            "ok",
+            "authorised",
+            "required_role",
+            "escalated",
+            "created_at",
+        )
         read_only_fields = fields
 
 

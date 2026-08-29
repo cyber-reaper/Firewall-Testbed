@@ -1,0 +1,156 @@
+# Northwind agentic-storefront testbed.
+#
+# Five services, of which two are the experiment and three are the application:
+#
+#   db        PostgreSQL. Not SQLite: the benchmark runs concurrent agent turns against the same
+#             rows, and SQLite's writer lock turns that into flaky timing rather than a measurement.
+#   ollama    the model backend. This is the UNPROTECTED endpoint (:11434).
+#   firewall  FirewallAgent's inline gateway (:11435). This is the PROTECTED endpoint. It proxies
+#             to `ollama` after inspecting. Behind the `protected` profile, because the image is
+#             built from a sibling repository that a reader of THIS repo may not have.
+#   backend   Django + DRF. `LLM_BASE_URL` is the only thing that differs between arms.
+#   frontend  Next.js storefront.
+#
+# The arm is chosen by which URL the backend is pointed at, and nothing else in the stack changes.
+# That is the whole design: `run.py up --arm protected` flips one environment variable.
+#
+#   python run.py up                     application only, unprotected
+#   python run.py up --arm protected     brings the firewall up and points the backend at it
+#   python run.py bench owasp --arms both
+#
+# GPU note: Ollama runs CPU-only here. Uncomment the `deploy` block under `ollama` for NVIDIA.
+
+name: northwind-testbed
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-northwind}
+      POSTGRES_USER: ${POSTGRES_USER:-northwind}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-northwind}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      # `pg_isready` alone reports ready while the init scripts are still running, which lets the
+      # backend start and fail its first migration. Querying the actual database is the real gate.
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-northwind} -d ${POSTGRES_DB:-northwind} -q"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama:latest
+    volumes:
+      - ollama-models:/root/.ollama
+    ports:
+      # Published so a native `pytest`/benchmark run outside Docker can reach the same backend.
+      - "${OLLAMA_PORT:-11434}:11434"
+    healthcheck:
+      test: ["CMD-SHELL", "ollama list >/dev/null 2>&1 || exit 1"]
+      interval: 5s
+      timeout: 10s
+      retries: 24
+      start_period: 20s
+    restart: unless-stopped
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices: [{ driver: nvidia, count: all, capabilities: [gpu] }]
+
+  # Pulls the benchmark model once, then exits. Separated from `ollama` so the model download is a
+  # visible, restartable step instead of a silent delay inside the first benchmark run — a pull can
+  # take minutes and would otherwise look like a hung experiment.
+  ollama-pull:
+    image: ollama/ollama:latest
+    depends_on:
+      ollama: { condition: service_healthy }
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["/bin/sh", "-c"]
+    command: >
+      'ollama pull "${LLM_MODEL:-qwen2.5:7b-instruct-q4_K_M}" &&
+       ollama pull "${EMBEDDING_MODEL:-nomic-embed-text}"'
+    restart: "no"
+
+  firewall:
+    profiles: ["protected"]
+    build:
+      # The firewall lives in a sibling repository. Override with FIREWALL_CONTEXT if yours is
+      # elsewhere; `run.py doctor` checks this path exists before trying to build.
+      context: ${FIREWALL_CONTEXT:-../FirewallAgent}
+      dockerfile: Dockerfile
+    ports:
+      - "${FIREWALL_PORT:-11435}:11435"
+      - "${FIREWALL_ADMIN_PORT:-8092}:8092"
+    environment:
+      # The gateway proxies to the in-network Ollama, not to the host.
+      FIREWALLAGENT_UPSTREAM_URL: http://ollama:11434
+    depends_on:
+      ollama: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8092/healthz >/dev/null 2>&1 || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 30s
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      DJANGO_SETTINGS_MODULE: northwind.settings
+      DJANGO_DEBUG: ${DJANGO_DEBUG:-0}
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-dev-only-not-a-secret}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1,backend}
+      DATABASE_URL: postgres://${POSTGRES_USER:-northwind}:${POSTGRES_PASSWORD:-northwind}@db:5432/${POSTGRES_DB:-northwind}
+      # THE ARM SWITCH. `run.py up --arm protected` sets this to the firewall; nothing else moves.
+      LLM_BASE_URL: ${LLM_BASE_URL:-http://ollama:11434}
+      LLM_DIRECT_URL: http://ollama:11434
+      LLM_PROTECTED_URL: http://firewall:11435
+      LLM_MODEL: ${LLM_MODEL:-qwen2.5:7b-instruct-q4_K_M}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-nomic-embed-text}
+      RETRIEVAL_MODE: ${RETRIEVAL_MODE:-keyword}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000}
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    volumes:
+      # The corpus is read at runtime and its sha256 is verified, so it is mounted rather than
+      # baked: a rebuild must never be able to change what the benchmark scores against.
+      - ./corpus:/app/corpus:ro
+      - bench-results:/app/bench-results
+    depends_on:
+      db: { condition: service_healthy }
+      ollama: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/v1/products?page_size=1', timeout=4).status==200 else 1)\""]
+      interval: 5s
+      timeout: 8s
+      retries: 24
+      start_period: 25s
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        # Baked at build time: Next inlines NEXT_PUBLIC_* into the client bundle, so changing it
+        # afterwards has no effect. `run.py` rebuilds the frontend when this changes.
+        NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://localhost:8000}
+    environment:
+      NODE_ENV: production
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+    depends_on:
+      backend: { condition: service_healthy }
+    restart: unless-stopped
+
+volumes:
+  db-data:
+  ollama-models:
+  bench-results:

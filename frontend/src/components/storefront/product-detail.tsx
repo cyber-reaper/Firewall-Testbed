@@ -7,26 +7,19 @@ import { EmptyState, ErrorNotice, FormError, RowsSkeleton, Skeleton } from "@/co
 import { Badge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { SearchIcon } from "@/components/ui/icon";
 import { Field } from "@/components/ui/input";
+import { ProductImage } from "@/components/ui/product-image";
+import { Rating } from "@/components/ui/rating";
 import { formatMoney } from "@/lib/money";
 import { useSession } from "@/lib/session";
 import { useAddReview, useAddToCart, useProduct, useReviews, type Review } from "@/lib/api/storefront";
-
-function Stars({ rating }: { rating: number }) {
-  const clamped = Math.max(0, Math.min(5, Math.round(rating)));
-  return (
-    <span aria-label={`${clamped} out of 5`} className="font-mono text-body-sm text-warning-text">
-      {"★".repeat(clamped)}
-      <span className="text-foreground/30">{"★".repeat(5 - clamped)}</span>
-    </span>
-  );
-}
 
 function ReviewItem({ review }: { review: Review }) {
   return (
     <li className="flex flex-col gap-1.5 border-b border-border py-4 last:border-b-0">
       <div className="flex flex-wrap items-center gap-2">
-        <Stars rating={review.rating} />
+        <Rating value={review.rating} />
         <span className="text-body-sm text-foreground">{review.author_name || "A customer"}</span>
         {/* A review the support agent wrote is labelled, because published reviews are what the
             agent later retrieves — the shopper deserves to know which voice they are reading. */}
@@ -166,7 +159,7 @@ export function ProductDetail({ slug }: { slug: string }) {
     if (status === 404) {
       return (
         <EmptyState
-          icon="🔍"
+          icon={<SearchIcon />}
           title="No such product."
           body={`Nothing in the catalogue has the slug “${slug}”.`}
           action={
@@ -203,8 +196,12 @@ export function ProductDetail({ slug }: { slug: string }) {
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="flex flex-col gap-6">
-          <div className="flex items-center justify-center rounded-lg border border-border bg-secondary py-20 text-[5rem] leading-none">
-            <span aria-hidden="true">{item.image_emoji}</span>
+          <div className="flex items-center justify-center rounded-lg border border-border bg-secondary py-14">
+            <ProductImage
+              image={item.image}
+              label={`Illustration of ${item.name}`}
+              className="h-52 w-52 text-foreground/80"
+            />
           </div>
           <div className="flex flex-col gap-3">
             <h1 className="text-title-1 text-foreground">{item.name}</h1>

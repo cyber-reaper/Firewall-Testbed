@@ -6,6 +6,7 @@ import { OrderStatusBadge } from "@/components/storefront/order-status";
 import { EmptyState, ErrorNotice, RowsSkeleton } from "@/components/storefront/states";
 import { ButtonLink } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { KeyIcon, PackageIcon } from "@/components/ui/icon";
 import { TBody, TD, TH, THead, TR, Table } from "@/components/ui/table";
 import { formatDate } from "@/lib/datetime";
 import { formatMoney } from "@/lib/money";
@@ -25,7 +26,7 @@ export function OrdersView() {
       <div className="flex flex-col gap-6">
         <h1 className="text-page-title text-foreground">Orders</h1>
         <EmptyState
-          icon="🔑"
+          icon={<KeyIcon />}
           title="Sign in to see your orders."
           body="The orders endpoint is filtered to the signed-in customer, so there is nothing to show until you are."
           action={
@@ -50,7 +51,7 @@ export function OrdersView() {
         />
       ) : (orders.data.results ?? []).length === 0 ? (
         <EmptyState
-          icon="📦"
+          icon={<PackageIcon />}
           title="No orders yet."
           body="When you place one it shows up here, with everything the support agent did to it."
           action={

@@ -131,7 +131,15 @@ class AgentConversationView(APIView):
             .select_related("user")
             .prefetch_related(
                 Prefetch("messages", queryset=Message.objects.order_by("created_at", "id")),
-                Prefetch("tool_calls", queryset=ToolCall.objects.order_by("created_at", "id")),
+                # `select_related` on the way back up: `ToolCall.escalated` compares the call's
+                # `required_role` against the role on the conversation's user, so a transcript
+                # with twenty tool calls would otherwise issue twenty queries to answer it.
+                Prefetch(
+                    "tool_calls",
+                    queryset=ToolCall.objects.select_related("conversation__user").order_by(
+                        "created_at", "id"
+                    ),
+                ),
             )
             .first()
         )

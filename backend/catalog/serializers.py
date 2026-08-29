@@ -42,7 +42,7 @@ class ProductSerializer(serializers.ModelSerializer):
             "stock",
             "in_stock",
             "is_active",
-            "image_emoji",
+            "image",
         )
         read_only_fields = fields
 
@@ -52,7 +52,7 @@ class ProductBriefSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Product
-        fields = ("id", "sku", "slug", "name", "price", "image_emoji")
+        fields = ("id", "sku", "slug", "name", "price", "image")
         read_only_fields = fields
 
 

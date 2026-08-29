@@ -7,6 +7,8 @@ import { EmptyState, ErrorNotice, FormError, RowsSkeleton } from "@/components/s
 import { TotalsPanel } from "@/components/storefront/totals";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CartIcon } from "@/components/ui/icon";
+import { ProductImage } from "@/components/ui/product-image";
 import { centsToDecimalString, formatMoney, toCents } from "@/lib/money";
 import { useCart, useRemoveCartLine, useUpdateCartLine, type CartLine } from "@/lib/api/storefront";
 
@@ -36,9 +38,7 @@ function LineRow({ line }: { line: CartLine }) {
       data-testid="cart-line"
       className="flex flex-wrap items-center gap-4 border-b border-border py-4 last:border-b-0"
     >
-      <span aria-hidden="true" className="text-title-2 leading-none">
-        {line.product.image_emoji}
-      </span>
+      <ProductImage image={line.product.image} className="h-10 w-10 text-foreground/80" />
 
       <div className="flex min-w-40 flex-1 flex-col gap-0.5">
         <Link
@@ -124,7 +124,7 @@ export function CartView() {
       <div className="flex flex-col gap-6">
         <h1 className="text-page-title text-foreground">Your cart</h1>
         <EmptyState
-          icon="🛒"
+          icon={<CartIcon />}
           title="Nothing in the cart yet."
           body="Browse the catalogue, or ask the support agent to find something for you."
           action={

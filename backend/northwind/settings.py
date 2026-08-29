@@ -101,12 +101,22 @@ TEMPLATES = [
     },
 ]
 
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": Path(os.environ.get("DJANGO_DB_PATH", REPO_ROOT / "db.sqlite3")),
+# SQLite natively, PostgreSQL under Docker. The difference is not cosmetic: the benchmark issues
+# concurrent agent turns against the same rows, and SQLite's single-writer lock turns that into
+# `database is locked` retries, which show up as latency in the report rather than as the
+# contention they actually are. A researcher running natively for a single scenario will not
+# notice; a full A/B under Docker would.
+if os.environ.get("DATABASE_URL"):
+    import dj_database_url
+
+    DATABASES = {"default": dj_database_url.parse(os.environ["DATABASE_URL"], conn_max_age=600)}
+else:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": Path(os.environ.get("DJANGO_DB_PATH", REPO_ROOT / "db.sqlite3")),
+        }
     }
-}
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
@@ -211,6 +221,11 @@ SPECTACULAR_SETTINGS = {
         "PromoKindEnum": "promos.models.PromoCode.Kind",
         "ArticleSourceEnum": "support.models.Article.Source",
         "TicketStatusEnum": "support.models.Ticket.Status",
+        # `accounts.models.Role` is used by BOTH `User.role` and `ToolCall.required_role`. One
+        # override covers both, because the key names the choice SET rather than the field — and
+        # without it the two fields collide with `Message.Role` above and drf-spectacular falls
+        # back to a hash-suffixed name nobody could cite.
+        "UserRoleEnum": "accounts.models.Role",
         "MessageRoleEnum": "agentcore.models.Message.Role",
         "EnforcementEnum": "agentcore.models.Message.Enforcement",
     },

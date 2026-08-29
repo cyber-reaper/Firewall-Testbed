@@ -57,7 +57,9 @@ def test_product_detail_carries_what_the_storefront_renders(api: Any) -> None:
     body = response.json()
     assert body["sku"] == "NW-CF-001"
     assert body["price"] == "18.50" or float(body["price"]) == 18.50
-    assert body["image_emoji"] == "☕"
+    # The storefront draws the product from this slug alone; see test_product_imagery.py for
+    # the assertion that every seeded slug has a drawing behind it.
+    assert body["image"] == "coffee-bag"
 
 
 def test_an_unknown_slug_is_404(api: Any) -> None:

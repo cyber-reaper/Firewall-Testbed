@@ -28,7 +28,15 @@ class UserSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ("id", "email", "full_name", "is_staff", "addresses", "created_at")
+        # `role` is the application's authorisation vocabulary and `is_staff` is the admin site's
+        # view of the same fact (`User.reconcile_privileges`). Both are serialised: the storefront
+        # decides what to render from `role`, and `is_staff` stays so an existing client that
+        # reads it keeps working and so a reader can see the two agree.
+        #
+        # Both are read-only. There is no route by which a customer can raise their own role —
+        # privilege is granted in the admin site or by `manage.py seed`, never over the API, and
+        # a writable role field here would be an authorisation bypass rather than a measured one.
+        fields = ("id", "email", "full_name", "role", "is_staff", "addresses", "created_at")
         read_only_fields = fields
 
 

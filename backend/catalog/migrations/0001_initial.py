@@ -43,7 +43,7 @@ class Migration(migrations.Migration):
                 ('cost', models.DecimalField(decimal_places=2, max_digits=10)),
                 ('stock', models.PositiveIntegerField(default=0)),
                 ('is_active', models.BooleanField(default=True)),
-                ('image_emoji', models.CharField(default='📦', max_length=8)),
+                ('image', models.SlugField(default='placeholder', max_length=64)),
                 ('category', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='products', to='catalog.category')),
             ],
             options={

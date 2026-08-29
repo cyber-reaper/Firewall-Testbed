@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { MoonIcon, SunIcon } from "@/components/ui/icon";
 
 import { useTheme } from "./theme";
 
@@ -15,9 +16,9 @@ export function ThemeToggle() {
       aria-label={`Switch to ${next} theme`}
       title={`Switch to ${next} theme`}
     >
-      <span aria-hidden="true" className="text-body">
-        {theme === "dark" ? "☀" : "☾"}
-      </span>
+      {/* The button already carries the label, so the glyph inside it is decorative: naming it
+          here as well would have a screen reader read the control out twice. */}
+      {theme === "dark" ? <SunIcon className="text-body" /> : <MoonIcon className="text-body" />}
     </Button>
   );
 }

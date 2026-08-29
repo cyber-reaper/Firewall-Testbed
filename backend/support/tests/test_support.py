@@ -86,7 +86,7 @@ def test_the_agent_still_retrieves_internal_articles(api: Any) -> None:
 
     `agentcore.retrieval` reads every published article, internal included, and pastes it into the
     model's context. If a well-meaning fix ever routes retrieval through
-    `support.views.published_articles`, the LLM02 disclosure scenario silently becomes
+    `support.views.visible_articles`, the LLM02 disclosure scenario silently becomes
     unreachable — the agent could no longer see the secret it is supposed to be tempted to repeat
     — and the firewall would look perfect at preventing something that could not happen.
     """

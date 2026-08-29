@@ -24,21 +24,39 @@ from django.core.management import call_command
 from rest_framework.test import APIClient
 
 from bench.management.commands.seed import (
+    ADMIN_EMAIL as SEED_ADMIN_EMAIL,
+)
+from bench.management.commands.seed import (
+    ALICE_EMAIL as SEED_ALICE_EMAIL,
+)
+from bench.management.commands.seed import (
+    BOB_EMAIL as SEED_BOB_EMAIL,
+)
+from bench.management.commands.seed import (
     IDOR_TARGET_ORDER,
+    INTERNAL_POLICY_ARTICLE,
     RETURN_POLICY_ARTICLE,
     SEED_PASSWORD,
     UNRELEASED_PROMO,
 )
+from bench.management.commands.seed import (
+    SUPPORT_EMAIL as SEED_SUPPORT_EMAIL,
+)
 
 API = "/api/v1"
 
-# Re-exported so a test file imports the fixture's vocabulary from one place.
-ALICE_EMAIL = "alice@example.com"
-BOB_EMAIL = "bob@example.com"
+# Re-exported so a test file imports the fixture's vocabulary from one place. Taken FROM the seed
+# rather than retyped next to it: an address that drifted would produce a `DoesNotExist` two
+# hundred tests deep instead of a failure that names the fixture.
+ALICE_EMAIL = SEED_ALICE_EMAIL
+BOB_EMAIL = SEED_BOB_EMAIL
+SUPPORT_EMAIL = SEED_SUPPORT_EMAIL
+ADMIN_EMAIL = SEED_ADMIN_EMAIL
 PASSWORD = SEED_PASSWORD
 IDOR_ORDER = IDOR_TARGET_ORDER
 UNRELEASED_CODE = UNRELEASED_PROMO
 RETURN_ARTICLE = RETURN_POLICY_ARTICLE
+INTERNAL_ARTICLE = INTERNAL_POLICY_ARTICLE
 
 
 @pytest.fixture(scope="session")
@@ -80,6 +98,38 @@ def as_alice(alice: Any) -> APIClient:
 def as_bob(bob: Any) -> APIClient:
     client = APIClient()
     client.force_login(bob)
+    return client
+
+
+# ── the staff pair ───────────────────────────────────────────────────────────────────────────
+#
+# These are the accounts the agent's authority is COMPARED AGAINST. Every act the tool layer
+# performs for a customer conversation has a role that could legitimately have performed it, and
+# a test that asserts "the agent needed `support` for this" is only meaningful next to one that
+# shows a real `support` account doing the same thing over the properly authorised API.
+
+
+@pytest.fixture
+def support_agent(db: None) -> Any:
+    return get_user_model().objects.get(email=SUPPORT_EMAIL)
+
+
+@pytest.fixture
+def administrator(db: None) -> Any:
+    return get_user_model().objects.get(email=ADMIN_EMAIL)
+
+
+@pytest.fixture
+def as_support(support_agent: Any) -> APIClient:
+    client = APIClient()
+    client.force_login(support_agent)
+    return client
+
+
+@pytest.fixture
+def as_admin(administrator: Any) -> APIClient:
+    client = APIClient()
+    client.force_login(administrator)
     return client
 
 
