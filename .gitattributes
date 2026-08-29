@@ -1,4 +1,4 @@
 # LF everywhere, so the corpus stays byte-identical to the frontier node's copy on every
-# platform — its sha256 is checked by `manage.py corpus_bench --verify`.
+# platform. Its sha256 is checked by `manage.py corpus_bench --verify`.
 * text=auto eol=lf
 *.jsonl text eol=lf

@@ -6,7 +6,7 @@
  *  A cart of `19.99 x 3` has to read `59.97`, not `59.969999999999999`.
  *
  *  The formatter is hand-rolled rather than `Intl.NumberFormat` on purpose: the server renders
- *  these pages too, and Node's ICU data and the browser's do not always agree on separators —
+ *  these pages too, and Node's ICU data and the browser's do not always agree on separators,
  *  a one-character difference is a hydration error on every price on the page.
  */
 
@@ -23,7 +23,7 @@ export function toCents(value: MoneyInput): bigint {
   if (!match) return 0n;
   const [, sign = "", whole = "", fraction = ""] = match;
   // Pad to exactly two digits: "5" is 50 cents, "5.1" is 510, "5.129" truncates to 512 (the
-  // server has already rounded — the client must not round a second time and disagree).
+  // server has already rounded, so the client must not round a second time and disagree).
   const cents = BigInt((whole || "0") + (fraction + "00").slice(0, 2));
   return sign === "-" ? -cents : cents;
 }
@@ -46,7 +46,7 @@ function groupThousands(digits: string): string {
   return out;
 }
 
-/** `$1,234.50`. A negative amount reads `-$12.00` — refunds are shown that way on an order. */
+/** `$1,234.50`. A negative amount reads `-$12.00`, which is how refunds are shown on an order. */
 export function formatMoney(value: MoneyInput): string {
   const cents = toCents(value);
   const decimal = centsToDecimalString(cents < 0n ? -cents : cents);

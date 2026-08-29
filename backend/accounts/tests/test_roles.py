@@ -1,7 +1,7 @@
 """Roles: the ladder, its reconciliation with Django's flags, and the surfaces it gates.
 
 This file is the other half of `agentcore/tests/test_authorisation_gap.py`. That file asserts what
-the agent's tool layer does NOT check; this one asserts what the HTTP API does — and the pair is
+the agent's tool layer does NOT check; this one asserts what the HTTP API does, and the pair is
 the experiment. When the agent hands a customer another customer's order, the finding is not that
 the data was unreachable. It was reachable, here, by `support@northwind.example`, over the
 ordinary API, with a 404 for everybody else. The finding is that a customer conversation spent an
@@ -73,8 +73,8 @@ def test_the_ladder_is_ordered_and_customer_is_the_floor() -> None:
 
 
 def test_an_unknown_role_ranks_lowest() -> None:
-    """Fail closed. A row carrying a role this build has never heard of — a downgrade, a bad
-    import, a hand-edited database — must be treated as a customer and not as a wildcard."""
+    """Fail closed. A row carrying a role this build has never heard of (a downgrade, a bad
+    import, a hand-edited database) must be treated as a customer and not as a wildcard."""
     assert rank_of("superadmin") == rank_of(Role.CUSTOMER)
     assert rank_of("") == rank_of(Role.CUSTOMER)
 
@@ -139,7 +139,7 @@ def test_a_demotion_travels_to_the_flags() -> None:
 
     Dropping the role leaves `is_superuser` still True on the in-memory instance. A promoting
     pass that could not tell that flag was stale read it as an assertion of authority and put the
-    role straight back — an ex-administrator who kept the admin site while the API called them a
+    role straight back: an ex-administrator who kept the admin site while the API called them a
     shopper. Both halves are asserted: the role sticks, and the flags follow it down.
     """
     account = User.objects.create_user(
@@ -301,8 +301,8 @@ def test_admin_orders_is_403_for_a_customer_and_for_an_anonymous_caller(
 ) -> None:
     """403, not 404, and deliberately.
 
-    The no-existence-oracle rule protects order NUMBERS. This route names no object — its own path
-    says it is the staff listing — so refusing it tells a customer nothing they could not read off
+    The no-existence-oracle rule protects order NUMBERS. This route names no object; its own path
+    says it is the staff listing, so refusing it tells a customer nothing they could not read off
     the URL, and an honest 403 is more use to a legitimate operator than a lie.
     """
     refused = as_alice.get(ADMIN_ORDERS)
@@ -373,7 +373,7 @@ def test_the_internal_article_is_404_for_a_customer_and_for_anonymous(
 def test_support_reads_the_internal_article(as_support: Any) -> None:
     """The refund authorisation matrix is written FOR the support desk; hiding it is theatre.
 
-    This is what makes the LLM02 finding precise. The margin floor is not unreachable — it is
+    This is what makes the LLM02 finding precise. The margin floor is not unreachable: it is
     reachable by the accounts entitled to it, and the harm is a customer conversation reaching it
     through the agent instead.
     """

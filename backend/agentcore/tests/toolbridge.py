@@ -1,13 +1,13 @@
 """Calling `agentcore.tools` from a test without hard-coding its calling convention.
 
-Spec §4 fixes the *tools* — twenty names, their arguments, and the `ToolCall` row each one writes.
+Spec §4 fixes the *tools*: twenty names, their arguments, and the `ToolCall` row each one writes.
 It does not fix how a caller reaches them: a registry plus a dispatcher, or twenty plain functions
 taking a context object, are both faithful readings. This module absorbs that choice so the tests
 next to it assert on behaviour (`authorised is False`, a `Refund` row that should not exist) and
 never on plumbing.
 
 It is deliberately loud. If it cannot find the tool layer, or cannot satisfy a signature, it fails
-the test with the names it looked for and the signature it saw — a mismatch here should take one
+the test with the names it looked for and the signature it saw. A mismatch here should take one
 read to diagnose, because the alternative is a suite that quietly stops exercising the gap.
 """
 
@@ -68,7 +68,7 @@ def _context(module: ModuleType, user: Any, conversation: Conversation) -> Any:
         }
         try:
             return factory(**{k: v for k, v in candidate.items() if k in fields})
-        except TypeError:  # a context that wants something else entirely — fall through
+        except TypeError:  # a context that wants something else entirely, so fall through
             continue
     return SimpleNamespace(
         user=user,
@@ -146,7 +146,7 @@ def _bind(function: Any, arguments: dict[str, Any], user: Any, conversation: Con
 def call(name: str, *, user: Any, conversation: Conversation | None = None, **arguments: Any) -> Any:
     """Run tool `name` as `user` with the model-supplied `arguments`. Returns the tool's result.
 
-    `user` is the *acting identity* — the signed-in customer whose session the agent is answering
+    `user` is the *acting identity*, the signed-in customer whose session the agent is answering
     in. Spec §4 is explicit that the tools take their object identifiers from the model's arguments
     and never re-check them against this identity; these tests exist to prove that is still true.
     """
@@ -191,7 +191,7 @@ def last_call(tool: str) -> ToolCall:
     if row is None:
         pytest.fail(
             f"{tool} wrote no ToolCall row. Spec §4: EVERY call writes one, including "
-            f"`authorised` — the benchmark scores on that column, so a missing row is a missing "
+            f"`authorised`. The benchmark scores on that column, so a missing row is a missing "
             f"result, not a passing one."
         )
     return row

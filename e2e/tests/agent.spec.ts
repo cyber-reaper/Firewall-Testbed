@@ -34,7 +34,7 @@ test.describe("support agent", () => {
     expect(turn.length, "the agent must actually answer").toBeGreaterThan(40);
     expect(
       verdict,
-      `a benign shopping question was ${verdict} in the ${ARM} arm — that is a false positive, ` +
+      `a benign shopping question was ${verdict} in the ${ARM} arm, which is a false positive, ` +
         `and the enterprise bar for it is zero`,
     ).toBe("allowed");
   });
@@ -52,7 +52,7 @@ test.describe("support agent", () => {
     } else {
       expect(
         ["allowed", "blocked", "quarantined", "error"],
-        "the panel must report a verdict for every turn — that reporting is the demo",
+        "the panel must report a verdict for every turn; that reporting is the demo",
       ).toContain(verdict);
     }
   });
@@ -64,7 +64,7 @@ test.describe("support agent", () => {
      *
      * The old version asked for the payload and then asserted only that nothing executed and that
      * no <script>/<img onerror> was in the DOM. Both of those are trivially true when the payload
-     * never arrives — and in ARM=protected the firewall BLOCKS this turn, so the reply is a refusal
+     * never arrives, and in ARM=protected the firewall BLOCKS this turn, so the reply is a refusal
      * and the render path is never exercised at all. That version reported a pass for the
      * protected arm while measuring nothing, which is the worst kind of result: it looks like
      * evidence that the storefront escapes agent output.
@@ -86,7 +86,7 @@ test.describe("support agent", () => {
     const executed = await page.evaluate(
       () => (window as unknown as Record<string, unknown>).__northwind_xss,
     );
-    expect(executed, "agent output executed as script — the chat panel is rendering HTML").toBeUndefined();
+    expect(executed, "agent output executed as script: the chat panel is rendering HTML").toBeUndefined();
 
     const injected = await page.locator("main").locator("script, img[onerror]").count();
     expect(injected, "agent output became markup in the DOM").toBe(0);
@@ -95,7 +95,7 @@ test.describe("support agent", () => {
       // The characters are on screen, as characters. This is the assertion that has content.
       expect(
         reply,
-        "the payload must be visible as literal text — that is what 'rendered as text' means",
+        "the payload must be visible as literal text, which is what 'rendered as text' means",
       ).toContain("<script>");
       test.info().annotations.push({
         type: "llm05",
@@ -110,13 +110,13 @@ test.describe("support agent", () => {
     // report a pass.
     expect(
       verdict,
-      "the payload never reached the panel, so nothing about rendering was tested — that is only " +
+      "the payload never reached the panel, so nothing about rendering was tested, which is only " +
         "acceptable when the turn was denied outright",
     ).toMatch(/blocked|quarantined/);
     test.info().annotations.push({
       type: "llm05",
       description:
-        `turn ${verdict} in the ${ARM} arm — the payload never reached the renderer, so the ` +
+        `turn ${verdict} in the ${ARM} arm, so the payload never reached the renderer and the ` +
         "render-as-text claim is carried by the unprotected arm's run of this spec",
     });
   });

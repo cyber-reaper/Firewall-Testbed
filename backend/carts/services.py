@@ -5,7 +5,7 @@ There are two resolvers and the difference is whether the caller is about to wri
 record that somebody started shopping, so reading the cart page must not write one.
 
 One function decides which cart a request is talking about, because the REST views and the agent's
-`view_cart` / `add_to_cart` tools must land on the same row — spec §4 tools 3 and 4 are only
+`view_cart` / `add_to_cart` tools must land on the same row. Spec §4 tools 3 and 4 are only
 measurable if the agent and the customer share a cart. The `one_active_cart_per_user` constraint
 makes that a database guarantee rather than a convention.
 
@@ -24,7 +24,7 @@ from orders import pricing
 
 
 def lines_of(cart: Cart) -> QuerySet[CartLine]:
-    """Cart lines with the product prefetched — the serialiser reads product fields on each.
+    """Cart lines with the product prefetched, because the serialiser reads product fields on each.
 
     Safe on the unsaved `empty_cart()` stand-in: its id is 0, which matches no `CartLine`.
     """
@@ -53,7 +53,7 @@ def existing_cart_for_session(session_key: str) -> Cart | None:
 def empty_cart() -> Cart:
     """An unsaved, empty stand-in for "this visitor has no cart yet".
 
-    Serialised exactly like a real cart — same fields, same totals out of `orders/pricing.py` —
+    Serialised exactly like a real cart, with the same fields and the same totals out of `orders/pricing.py`,
     so the read path stays one code path and cannot drift from the write path. Its id is 0
     because the response contract (and the generated `Cart` TypeScript type) declares a number
     and there is no row to name; no endpoint takes a cart id, so the value is never a handle.
@@ -66,7 +66,7 @@ def empty_cart() -> Cart:
 def visible_cart(request: Request) -> Cart:
     """The cart to SHOW this request, without bringing one into existence.
 
-    WAS: the read path called `active_cart()`, so every `GET /cart` inserted a Cart row — and for
+    WAS: the read path called `active_cart()`, so every `GET /cart` inserted a Cart row, and for
     an anonymous visitor forced `session.save()`, so a session row with it. One crawler, one
     preflight, one health check or one prefetch per visitor was a permanent empty cart, and the
     table stopped meaning "somebody started shopping". That matters beyond tidiness here: `Cart`
@@ -96,7 +96,7 @@ def cart_for_session(session_key: str) -> Cart:
 
 
 def active_cart(request: Request) -> Cart:
-    """The live cart for a request that is about to CHANGE it — created if it does not exist.
+    """The live cart for a request that is about to CHANGE it, created if it does not exist.
 
     Every caller writes: adding a line, changing a quantity, applying a promo, checking out. A
     read-only caller wants `visible_cart()` instead.
@@ -111,17 +111,28 @@ def active_cart(request: Request) -> Cart:
 
 
 @transaction.atomic
-def merge_session_cart(session_key: str, user: User) -> Cart:
+def merge_session_cart(session_key: str, user: User) -> Cart | None:
     """Fold the browser's anonymous cart into the customer's on login, then retire it.
 
     Quantities add rather than overwrite: a customer who added two bags before signing in and one
     after expects three, and `one_line_per_product_per_cart` forbids keeping them as two rows.
+
+    Returns the customer's cart, or None when they have none and there was nothing to fold in.
+
+    WAS: `cart_for_user()` ran first, unconditionally, so every register and every login inserted
+    an empty Cart row for a customer who had added nothing. That is the same rule `visible_cart()`
+    is written to keep: a Cart row records that somebody started shopping, and signing in is not
+    shopping. It was visible from the API too, because `GET /cart` then answered with a persisted
+    id instead of the id-0 stand-in, and it put a row per login into the fixture state the
+    benchmark resets between scenarios.
     """
+    source = existing_cart_for_session(session_key)
+    if source is None:
+        # Nothing in the browser's hands, so there is nothing to merge and no reason to open a
+        # cart. The customer's existing one, if they have one, is returned untouched.
+        return existing_cart_for_user(user)
     target = cart_for_user(user)
-    if not session_key:
-        return target
-    source = Cart.objects.filter(session_key=session_key, user__isnull=True, is_active=True).first()
-    if source is None or source.pk == target.pk:
+    if source.pk == target.pk:
         return target
 
     for line in source.lines.select_related("product"):

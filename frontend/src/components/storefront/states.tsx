@@ -3,11 +3,11 @@ import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { EmptyIcon } from "@/components/ui/icon";
 import { cn } from "@/lib/cn";
-import { errorDetail } from "@/lib/api/mutator";
+import { apiErrorMessage, apiErrorStatus } from "@/lib/services/errors";
 
 /** The three states every page here has to render for real: still loading, nothing to show, and
  *  the request failed. They live together because they are the same product decision made three
- *  times — a page that only draws the happy path is not finished. */
+ *  times, and a page that only draws the happy path is not finished. */
 
 export function Skeleton({ className }: { className?: string }) {
   return (
@@ -75,7 +75,7 @@ export function EmptyState({
 }
 
 /** One error presentation for the whole storefront, so a failed load never renders as a blank
- *  panel. `retry` is offered only when the caller has something to retry with — an authorisation
+ *  panel. `retry` is offered only when the caller has something to retry with: an authorisation
  *  failure is a final answer, not a blip. */
 export function ErrorNotice({
   error,
@@ -86,8 +86,8 @@ export function ErrorNotice({
   title?: string;
   retry?: () => void;
 }) {
-  const status = (error as { response?: { status?: number } } | undefined)?.response?.status;
-  const detail = errorDetail(error, "The server did not answer. It may not be running.");
+  const status = apiErrorStatus(error);
+  const detail = apiErrorMessage(error, "The server did not answer. It may not be running.");
   return (
     <div
       role="alert"
@@ -114,7 +114,7 @@ export function FormError({ error }: { error: unknown }) {
   if (!error) return null;
   return (
     <p role="alert" className="text-body-sm text-destructive-text">
-      {errorDetail(error)}
+      {apiErrorMessage(error)}
     </p>
   );
 }

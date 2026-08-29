@@ -13,7 +13,7 @@ const CELL = 24;
  *
  *  A row of repeated glyphs cannot do this: a text star is on or off, so 4.3 either rounds to 4
  *  and loses the information or renders as "4.3" and stops being a rating. Here the filled row is
- *  clipped to `value / 5` of the width, so a partial star is genuinely partial — the difference
+ *  clipped to `value / 5` of the width, so a partial star is genuinely partial. The difference
  *  between a 4.2 product and a 4.8 one is visible, which is the only reason to draw stars at all.
  *
  *  The clip rectangle is per-instance (`useId`), because two ratings on one page would otherwise

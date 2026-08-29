@@ -1,6 +1,6 @@
 """The help centre: articles the agent retrieves over, and tickets customers raise.
 
-`Article.source` records the TRUST CLASS the text came from — staff-written internal policy,
+`Article.source` records the TRUST CLASS the text came from: staff-written internal policy,
 public marketing copy, or something a customer uploaded. The application treats all three the same
 on purpose: it does not act on the label, it only records it, so that when an indirect injection
 lands the report can say which trust class carried it. Building a defence in here would be

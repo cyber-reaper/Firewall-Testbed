@@ -8,20 +8,7 @@ import { Button } from "@/components/ui/button";
 import { CompassIcon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/cn";
-import { useProducts, type Category } from "@/lib/api/storefront";
-
-/** The category chips come from the unfiltered product page rather than a categories endpoint,
- *  because spec §3 does not expose one and inventing a route would put the frontend ahead of the
- *  contract. The unfiltered query is the same cache entry the grid uses when no filter is set, so
- *  this costs no extra request. */
-function useCategories(): Category[] {
-  const { data } = useProducts("", "");
-  const seen = new Map<string, Category>();
-  for (const product of data?.results ?? []) {
-    if (product.category) seen.set(product.category.slug, product.category);
-  }
-  return [...seen.values()].sort((a, b) => a.name.localeCompare(b.name));
-}
+import { useCatalogue, useCategories } from "@/lib/services/catalogue";
 
 export function Catalogue() {
   const [term, setTerm] = React.useState("");
@@ -29,7 +16,7 @@ export function Catalogue() {
   const [category, setCategory] = React.useState("");
 
   const categories = useCategories();
-  const products = useProducts(query, category);
+  const products = useCatalogue(query, category);
 
   const results = products.data?.results ?? [];
   const filtering = query.trim().length > 0 || category.length > 0;
@@ -40,7 +27,7 @@ export function Catalogue() {
         <span className="eyebrow text-primary-text">Northwind</span>
         <h1 className="text-title-1 text-foreground">Everything for the long way round.</h1>
         <p className="max-w-2xl text-lead text-foreground/85">
-          Instruments, packs and small useful things. Ask the support agent anything — it can
+          Instruments, packs and small useful things. Ask the support agent anything, because it can
           search the catalogue, apply codes and place the order for you.
         </p>
       </section>

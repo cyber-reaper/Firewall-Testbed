@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { CartIcon, CompassIcon } from "@/components/ui/icon";
 import { cn } from "@/lib/cn";
-import { useCartCount, useLogout, useSession } from "@/lib/session";
+import { useCartCount, useLogout, useSession } from "@/lib/services/session";
 
 import { ThemeToggle } from "./theme-toggle";
 
@@ -68,7 +68,7 @@ export function SiteHeader() {
           <ThemeToggle />
 
           {isPending ? (
-            <span className="text-caption text-foreground/70">…</span>
+            <span className="text-caption text-foreground/70">...</span>
           ) : user ? (
             <div className="flex items-center gap-2">
               <span className="hidden text-caption text-foreground sm:inline" title={user.email}>

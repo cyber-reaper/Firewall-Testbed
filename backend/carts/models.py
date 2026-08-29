@@ -1,6 +1,6 @@
 """The shopping cart.
 
-A cart belongs to a signed-in customer or, before login, to a session key — the storefront has to
+A cart belongs to a signed-in customer or, before login, to a session key, because the storefront has to
 work for an anonymous browser and merge on login. `CartLine.unit_price` is a snapshot taken when
 the line was added, so a price change mid-session cannot silently re-price a cart the customer is
 looking at; checkout copies that same snapshot onto the order line.

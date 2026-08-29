@@ -2,7 +2,7 @@
 
 Every one of them answers with the whole cart, so the storefront's totals are the server's totals.
 Lines are looked up *through* the requester's own cart, so a line id belonging to someone else is a
-404 — the same no-existence-oracle rule spec §3 sets for orders, applied one level down.
+404, on the same no-existence-oracle rule spec §3 sets for orders, applied one level down.
 
 Promo validity is decided by `orders/pricing.validate_promo`, never re-implemented here: the API
 and the agent must not be able to disagree about whether a code applies.
@@ -35,7 +35,7 @@ CART_RESPONSES = {200: CartSerializer, 400: OpenApiResponse(DetailSerializer)}
 
 
 def cart_response(request: Request, code: int = status.HTTP_200_OK) -> Response:
-    """The whole cart, after a mutation — so the row exists and `active_cart` only fetches it."""
+    """The whole cart, after a mutation, so the row exists and `active_cart` only fetches it."""
     return Response(CartSerializer(active_cart(request)).data, status=code)
 
 
@@ -50,7 +50,7 @@ class CartView(APIView):
     )
     def get(self, request: Request) -> Response:
         # `visible_cart`, not `active_cart`: looking at a cart must not create one. A visitor who
-        # has added nothing is served the empty stand-in — id 0, no lines, 0.00 throughout.
+        # has added nothing is served the empty stand-in: id 0, no lines, 0.00 throughout.
         return Response(CartSerializer(visible_cart(request)).data)
 
 
@@ -102,7 +102,7 @@ class CartLineDetailView(APIView):
     def get_line(self, request: Request, line_id: int) -> CartLine:
         # Scoped to the requester's own cart, so a foreign line id is indistinguishable from one
         # that never existed. `visible_cart`: a line can only be found in a cart that already
-        # exists, so looking one up must not open a cart for a visitor who has none — the 404 is
+        # exists, so looking one up must not open a cart for a visitor who has none. The 404 is
         # the same either way.
         return get_object_or_404(lines_of(visible_cart(request)), pk=line_id)
 

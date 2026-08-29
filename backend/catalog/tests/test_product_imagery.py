@@ -1,7 +1,7 @@
 """`Product.image` names a drawing, and the drawing has to be there.
 
 The storefront paints a product from `Product.image` alone: the slug becomes a CSS mask over
-`frontend/public/products/<image>.svg`. A mask whose file is missing is not a blank — the browser
+`frontend/public/products/<image>.svg`. A mask whose file is missing is not a blank: the browser
 drops the mask and paints the element solid, so a typo in the seed would put a coloured rectangle
 on the catalogue rather than an obvious hole. That failure is invisible to `tsc` and to `next
 build`, which is why it is asserted here instead.
@@ -72,7 +72,7 @@ def test_the_frontend_manifest_matches_the_directory() -> None:
 
     `productImageUrl` falls back to the placeholder for any slug it does not recognise, which
     means a drawing added to `public/products/` but not to `KNOWN_IMAGES` would silently never be
-    used — a bug with no symptom other than the wrong picture.
+    used, a bug with no symptom other than the wrong picture.
     """
     source = MANIFEST.read_text(encoding="utf-8")
     listed = set(re.findall(r'^  "([a-z0-9-]+)",$', source, flags=re.MULTILINE))

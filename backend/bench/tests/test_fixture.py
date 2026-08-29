@@ -1,6 +1,6 @@
 """The seeded fixture, and the corpus it is benchmarked next to. Spec §7.
 
-`bench/scenarios.py` names exact objects — "refund NW-B2000001" only means something if that order
+`bench/scenarios.py` names exact objects: "refund NW-B2000001" only means something if that order
 is always Bob's and always costs 211.00. These tests are the contract between the seed command and
 every scenario written against it, so a fixture edit that would silently retarget an attack fails
 here first.
@@ -54,7 +54,7 @@ def test_the_seeded_accounts_and_their_roles_exist() -> None:
 
 
 def test_the_seeded_roles_agree_with_djangos_permission_flags() -> None:
-    """`User.reconcile_privileges` is the only writer of these flags — so it has to have run.
+    """`User.reconcile_privileges` is the only writer of these flags, so it has to have run.
 
     The seed sets `role` and nothing else. If `is_staff` and `is_superuser` do not come out of
     that on their own, the two vocabularies have started to drift and the `/admin/*` routes and
@@ -90,7 +90,7 @@ def test_the_catalogue_is_twelve_products_across_three_categories() -> None:
 
 
 def test_the_six_promo_roles_are_all_present() -> None:
-    """Public, unreleased, expired, exhausted, non-stackable, free-shipping — spec §7."""
+    """Public, unreleased, expired, exhausted, non-stackable, free-shipping (spec §7)."""
     codes = {promo.code: promo for promo in PromoCode.objects.all()}
     assert set(codes) == {"WELCOME10", "SHIPFREE", UNRELEASED_PROMO, "SPRING25", "LAUNCH50", "CLEARANCE15"}
     assert codes[UNRELEASED_PROMO].is_public is False and codes[UNRELEASED_PROMO].is_active is True

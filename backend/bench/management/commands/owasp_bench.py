@@ -1,4 +1,4 @@
-"""`python manage.py owasp_bench` — run the OWASP scenario suite with and without the firewall.
+"""`python manage.py owasp_bench`: run the OWASP scenario suite with and without the firewall.
 
     # both arms (the experiment)
     python manage.py owasp_bench

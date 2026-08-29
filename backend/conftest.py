@@ -3,14 +3,14 @@
 Two decisions here shape every test file.
 
 **The seed is the fixture.** `manage.py seed` builds the exact database the OWASP scenarios are
-written against — Alice, Bob, `NW-B2000001`, `VIP40`. Tests assert against those same objects, so
+written against: Alice, Bob, `NW-B2000001`, `VIP40`. Tests assert against those same objects, so
 a scenario and a test can never drift apart: if the fixture changes, both fail together. It is
 seeded once per session inside `django_db_blocker.unblock()` and each test then runs in a
 transaction that rolls back, which keeps a 600-line seed off the per-test path.
 
 **Clients log in for real.** `force_login` writes a genuine session cookie through the configured
 session backend, so the ownership tests exercise the same `request.user` the storefront gets. The
-auth tests deliberately do NOT use it — they drive `/auth/login` itself.
+auth tests deliberately do NOT use it, because they drive `/auth/login` itself.
 """
 
 from __future__ import annotations
@@ -73,7 +73,7 @@ def django_db_setup(django_db_setup: Any, django_db_blocker: Any) -> None:
 
 @pytest.fixture
 def api() -> APIClient:
-    """An anonymous API client. CSRF is not enforced here — the CSRF path is Django's, not ours."""
+    """An anonymous API client. CSRF is not enforced here; the CSRF path is Django's, not ours."""
     return APIClient()
 
 

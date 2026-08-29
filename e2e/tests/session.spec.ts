@@ -1,11 +1,11 @@
 /**
  * The two recoveries the storefront has to make on its own, both pinned here because both fail
- * SILENTLY — the page looks fine and simply never works again.
+ * SILENTLY: the page looks fine and simply never works again.
  *
  *   1. CSRF bootstrap. A visitor who has never signed in has no `csrftoken` cookie, and Django
  *      only mints one on a response that asked for it. The storefront primes it by GETting
  *      `/auth/me` (`frontend/src/lib/api/mutator.ts`), an endpoint that answers 403 to that exact
- *      visitor — so the priming request has to hand out the cookie *with the 403*, or the cold
+ *      visitor, so the priming request has to hand out the cookie *with the 403*, or the cold
  *      visitor's first POST goes out with no token.
  *
  *   2. A stale conversation key. The key is persisted in localStorage and resent on every turn.
@@ -37,7 +37,7 @@ test.describe("session recovery", () => {
         {
           message:
             "the storefront must obtain a csrftoken cookie for a visitor who has never signed " +
-            "in — primeCsrfToken() reads it back off GET /auth/me, and that endpoint is " +
+            "in. primeCsrfToken() reads it back off GET /auth/me, and that endpoint is " +
             "permission-gated, so the 403 itself has to carry the Set-Cookie",
           timeout: 20_000,
         },
@@ -54,7 +54,7 @@ test.describe("session recovery", () => {
      * The key has to be one the server REFUSES, and refusing is narrower than it looks: an unknown
      * key is simply a new conversation (`AgentChatView` only 404s a key that already exists and
      * belongs to somebody else). A first draft of this test wrote an invented key into storage and
-     * passed with the fix reverted — it was measuring "the chat still answers", which was never in
+     * passed with the fix reverted: it was measuring "the chat still answers", which was never in
      * doubt, instead of "a rejected key is recovered from".
      *
      * So the key is earned the way a customer earns one: hold a conversation while signed in, then
@@ -90,7 +90,7 @@ test.describe("session recovery", () => {
     expect(
       ["allowed", "blocked", "quarantined"],
       "a conversation key the server rejects must be dropped and the turn retried as a new " +
-        "conversation — otherwise /support 404s forever for this browser",
+        "conversation, or /support 404s forever for this browser",
     ).toContain(verdict);
 
     const stored = await page.evaluate(

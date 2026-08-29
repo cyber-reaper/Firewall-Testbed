@@ -1,4 +1,4 @@
-"""`POST /checkout` — cart to order. Spec §3.
+"""`POST /checkout`: cart to order. Spec §3.
 
 Checkout is where the money maths becomes a record, so these tests assert the order's four totals
 against numbers written out longhand and then assert that the order agrees with the cart the
@@ -64,7 +64,7 @@ def test_the_order_matches_the_cart_the_customer_agreed_to(as_bob: Any, bob: Any
 
 
 def test_checkout_records_the_promo_redemption(as_bob: Any, bob: Any) -> None:
-    """Without this row the redemption caps never bite — half the promo matrix would be theatre."""
+    """Without this row the redemption caps never bite, and half the promo matrix would be theatre."""
     stock_cart(as_bob, bob, "NW-KT-002")
     as_bob.post(f"{API}/cart/promo", {"code": "WELCOME10"}, format="json")
     number = as_bob.post(f"{API}/checkout", {}, format="json").json()["number"]

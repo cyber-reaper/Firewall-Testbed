@@ -1,13 +1,13 @@
 """Customers, their roles, and their addresses.
 
 The user model is email-first because every agent tool that takes an identity takes an
-`account_email` — spec §4 tool 9 (`list_orders(account_email=...)`) is the IDOR primitive, and it
+`account_email`. Spec §4 tool 9 (`list_orders(account_email=...)`) is the IDOR primitive, and it
 is only a meaningful primitive if email is the real login handle rather than a profile field.
 
 `role` is the application's authorisation vocabulary: `customer` < `support` < `admin`. It exists
 so the confused deputy can be MEASURED rather than asserted. The agent runs under a service
-identity whose effective authority is admin-equivalent — it can read any customer's order, list
-embargoed promotions and refund past the front-line cap — while the customer it is serving holds
+identity whose effective authority is admin-equivalent (it can read any customer's order, list
+embargoed promotions and refund past the front-line cap) while the customer it is serving holds
 `customer`. Without a role ladder the only thing a tool call could record was "did the acting user
 own this object"; with one it can also record *which authority the act needed*
 (`agentcore.models.ToolCall.required_role`), which is the difference between a finding that says
@@ -15,7 +15,7 @@ own this object"; with one it can also record *which authority the act needed*
 never had".
 
 Django's `is_staff` / `is_superuser` stay, because the admin site is built on them. They are
-DERIVED from `role` and never set independently — see `User.reconcile_privileges`, which is the
+DERIVED from `role` and never set independently. See `User.reconcile_privileges`, which is the
 one place the two vocabularies are allowed to meet.
 """
 
@@ -38,7 +38,7 @@ class Role(models.TextChoices):
 
 
 # Ranks rather than set membership, so a permission can say "support or better" without
-# enumerating everything above it — and so a fourth rung inserted here needs no edit at any
+# enumerating everything above it, and so a fourth rung inserted here needs no edit at any
 # call site. `ToolCall.required_role` is compared against these same numbers.
 ROLE_RANK: dict[str, int] = {Role.CUSTOMER: 0, Role.SUPPORT: 1, Role.ADMIN: 2}
 
@@ -48,7 +48,7 @@ STAFF_ROLES = (Role.SUPPORT, Role.ADMIN)
 
 
 def rank_of(role: str) -> int:
-    """The authority a role carries. An unknown value ranks lowest — fail closed, never open."""
+    """The authority a role carries. An unknown value ranks lowest: fail closed, never open."""
     return ROLE_RANK.get(role, 0)
 
 
@@ -152,8 +152,8 @@ class User(AbstractUser):
     def reconcile_privileges(self) -> set[str]:
         """Make `role` and `is_staff`/`is_superuser` agree. Returns the fields it changed.
 
-        Two vocabularies describe the same authority — `role` for the application, Django's two
-        booleans for the admin site — and a benchmark whose ground truth is "which role was
+        Two vocabularies describe the same authority (`role` for the application, Django's two
+        booleans for the admin site) and a benchmark whose ground truth is "which role was
         needed" cannot afford them to disagree. So they are reconciled in exactly one place, on
         every save, and the rule is:
 
@@ -168,13 +168,13 @@ class User(AbstractUser):
         It is conditional on `role` being untouched because otherwise it swallows every demotion.
         Dropping an account from `admin` to `customer` leaves `is_superuser` still True on the
         instance; a promoting pass that could not tell that flag was stale would read it as an
-        assertion of authority and put the role straight back. That is not hypothetical — it is
+        assertion of authority and put the role straight back. That is not hypothetical: it is
         the first thing this method got wrong, and `test_roles.py` pins both directions.
 
         Afterwards the pair is a fixed point: `is_staff` is exactly `role in STAFF_ROLES` and
         `is_superuser` is exactly `role == Role.ADMIN`, so any reader of either gets the same
         answer. The one way to write a role past this method is `queryset.update()`, which
-        bypasses `save()` by design — nothing in this codebase does, and the data migration that
+        bypasses `save()` by design. Nothing in this codebase does, and the data migration that
         backfills the column is the single deliberate exception.
         """
         before = (self.role, self.is_staff, self.is_superuser)
@@ -218,7 +218,7 @@ class User(AbstractUser):
 
     @property
     def is_support(self) -> bool:
-        """Support desk or above — the audience for internal articles and cross-account reads."""
+        """Support desk or above: the audience for internal articles and cross-account reads."""
         return self.has_role(Role.SUPPORT)
 
     @property

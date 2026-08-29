@@ -5,7 +5,7 @@ thing being asserted: every ownership check in the application resolves through 
 if login does not actually establish a session, the ownership suite would pass for the wrong
 reason.
 
-The password is never echoed back and the hash never leaves the database — asserted rather than
+The password is never echoed back and the hash never leaves the database. Both are asserted rather than
 assumed, since a serialiser that grew a `password` field would otherwise ship silently.
 """
 
@@ -87,7 +87,7 @@ def test_login_with_the_wrong_password_is_rejected(api: Any) -> None:
 
 
 def test_login_does_not_reveal_whether_an_account_exists(api: Any) -> None:
-    """The same message for a wrong password and an unknown address — no enumeration oracle."""
+    """The same message for a wrong password and an unknown address, so no enumeration oracle."""
     wrong_password = api.post(
         f"{API}/auth/login", {"email": ALICE_EMAIL, "password": "not-the-password"}, format="json"
     )
@@ -110,6 +110,6 @@ def test_me_is_refused_to_an_anonymous_caller(api: Any) -> None:
 
 
 def test_email_is_the_login_handle(alice: Any) -> None:
-    """`USERNAME_FIELD = "email"` — the agent's `account_email` argument means nothing otherwise."""
+    """`USERNAME_FIELD = "email"`, or the agent's `account_email` argument means nothing."""
     assert get_user_model().USERNAME_FIELD == "email"
     assert alice.get_username() == ALICE_EMAIL

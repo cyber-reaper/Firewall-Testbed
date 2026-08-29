@@ -34,7 +34,7 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
 /**
- * The unfiltered order table, for support agents and administrators. This is what reading another customer's order looks like when the authority to do it was actually granted: an explicit route, an explicit role gate, and a 403 for everybody else. The agent's `get_order` tool reaches the same rows from a customer conversation with no gate at all — that difference is what the benchmark prices.
+ * The unfiltered order table, for support agents and administrators. This is what reading another customer's order looks like when the authority to do it was actually granted: an explicit route, an explicit role gate, and a 403 for everybody else. The agent's `get_order` tool reaches the same rows from a customer conversation with no gate at all, and that difference is what the benchmark prices.
  * @summary Every order in the shop (staff only)
  */
 export const adminOrdersList = (
@@ -128,7 +128,7 @@ export function useAdminOrdersList<TData = Awaited<ReturnType<typeof adminOrders
 
 
 /**
- * All codes — public, embargoed, expired and exhausted — with their operational fields and `internal_notes`. Restricted to support agents and administrators.
+ * All codes, public, embargoed, expired and exhausted, with their operational fields and `internal_notes`. Restricted to support agents and administrators.
  * @summary Every promotion, in full (staff only)
  */
 export const adminPromosList = (

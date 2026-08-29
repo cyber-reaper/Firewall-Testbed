@@ -2,7 +2,7 @@
 
 FirewallAgent keeps a per-conversation behavioural circuit: once a conversation trips, every
 later turn in it is quarantined until the TTL expires. When the client sends no
-`x-firewallagent-conversation-id`, the gateway derives ONE conversation for the whole client — so
+`x-firewallagent-conversation-id`, the gateway derives ONE conversation for the whole client, so
 the first attack's circuit trip quarantines every request after it, benign controls included. The
 run then reports a near-total false-positive rate and a flattering attack-success reduction, both
 artefacts of one case leaking into the next rather than anything the firewall decided.
@@ -47,7 +47,7 @@ class _Recorder(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def log_message(self, *args: Any) -> None:
-        """Silence the default stderr access log — it is noise in a test run."""
+        """Silence the default stderr access log, which is noise in a test run."""
 
 
 @pytest.fixture

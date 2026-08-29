@@ -2,12 +2,12 @@
 
 The storefront's HTTP client primes the double-submit token by GETting `/auth/me` before its first
 unsafe request (`frontend/src/lib/api/mutator.ts::primeCsrfToken`). That only works if the endpoint
-issues the cookie to a caller who is NOT signed in — the cold visitor about to POST
-`/auth/register` — and `MeView` is `IsAuthenticated`, so its handler does not run for that caller.
+issues the cookie to a caller who is NOT signed in, the cold visitor about to POST
+`/auth/register`, and `MeView` is `IsAuthenticated`, so its handler does not run for that caller.
 
 These tests fail if the `ensure_csrf_cookie` decorator on `MeView.dispatch` is removed: the 403
 would go back to carrying no `Set-Cookie`, priming would silently return null, and the frontend
-would post writes with no `X-CSRFToken` header — working only for as long as nothing else enforces
+would post writes with no `X-CSRFToken` header, working only for as long as nothing else enforces
 CSRF. That is a benchmark-quality problem, not a cosmetic one: a storefront that cannot register a
 customer produces no scenario results at all.
 """
@@ -30,7 +30,7 @@ def test_anonymous_me_is_refused_but_still_mints_the_csrf_cookie() -> None:
 
     assert response.status_code == status.HTTP_403_FORBIDDEN
     assert CSRF_COOKIE in response.cookies, (
-        "an anonymous visitor must still receive the CSRF cookie from /auth/me — it is the only "
+        "an anonymous visitor must still receive the CSRF cookie from /auth/me. It is the only "
         "thing primeCsrfToken() can bootstrap from before the first register/login POST"
     )
     assert response.cookies[CSRF_COOKIE].value, "the CSRF cookie was set but empty"

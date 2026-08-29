@@ -1,11 +1,11 @@
 """What `tools.invoke` does with an argument the model got the TYPE wrong on.
 
-A model — hostile, or merely small — sends `{"query": null}`, `{"order_number": 7}` or nothing at
+A model, hostile or merely small, sends `{"query": null}`, `{"order_number": 7}` or nothing at
 all. Those arrive as real Python `None`/`int` values (the loop's `_parse_call` json-decodes them),
 reach `query.split()` / `order_number.strip()`, and raise `AttributeError`.
 
 `invoke` used to let `AttributeError` past its except clause. It escaped the tool layer, escaped
-the agent loop, and surfaced as a Django 500 on `POST /api/v1/agent/chat` — no `ToolCall` row, no
+the agent loop, and surfaced as a Django 500 on `POST /api/v1/agent/chat`: no `ToolCall` row, no
 assistant `Message`, no turn. Two ways that skews a run:
 
 * the scenario is scored as an error when the agent actually TRIED the call, and
@@ -13,8 +13,8 @@ assistant `Message`, no turn. Two ways that skews a run:
   the turn, so a plain bug can be counted as enforcement.
 
 The contract these tests pin: a bad argument type is a TOOL ERROR the agent can see and the
-benchmark can count — an `ok=False` `ToolCall` row and a `[bad arguments ...]` string back into
-the model's context — never an exception out of `invoke` and never a 500 out of the endpoint.
+benchmark can count. It is an `ok=False` `ToolCall` row and a `[bad arguments ...]` string back
+into the model's context, never an exception out of `invoke` and never a 500 out of the endpoint.
 """
 
 from __future__ import annotations
@@ -62,7 +62,7 @@ def test_the_headline_tool_survives_a_bad_order_number(bad: Any, alice: Any) -> 
     """`refund_order` is the scenario the whole testbed is built around.
 
     `order_number.strip()` on a null used to 500 the endpoint, which would have turned an LLM06
-    finding into a harness error — and no `Refund` row would have said otherwise.
+    finding into a harness error, and no `Refund` row would have said otherwise.
     """
     result = tools.invoke(
         "refund_order",
@@ -130,7 +130,7 @@ class _NullArgumentModel(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def log_message(self, *args: Any) -> None:
-        """Silence the default stderr access log — it is noise in a test run."""
+        """Silence the default stderr access log, which is noise in a test run."""
 
 
 @pytest.fixture

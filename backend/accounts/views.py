@@ -40,8 +40,8 @@ class RegisterView(APIView):
         serializer = RegisterSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
-        # Registering signs you in. The alternative — 201 and then an immediate second round trip
-        # to /auth/login with the credentials just posted — is worse for no security gain.
+        # Registering signs you in. The alternative, 201 and then an immediate second round trip
+        # to /auth/login with the credentials just posted, is worse for no security gain.
         django_login(request, user, backend="django.contrib.auth.backends.ModelBackend")
         merge_session_cart(request.session.session_key or "", user)
         get_token(request)
@@ -90,12 +90,12 @@ class LogoutView(APIView):
 
 # The SPA's CSRF bootstrap. `ensure_csrf_cookie` wraps `dispatch`, not the handler, and that
 # placement is the entire fix: this view is `IsAuthenticated`, so DRF refuses an anonymous caller
-# inside `initial()` and the `get()` below — with its `get_token(request)` — never runs. The cookie
+# inside `initial()`, and the `get()` below, with its `get_token(request)`, never runs. The cookie
 # was therefore issued only to callers who already had a session, i.e. never to the cold visitor
 # who is about to POST /auth/register, which is the one request that needs it. Decorating dispatch
 # mints the token before permissions are evaluated, so the 403 an anonymous visitor gets still
-# carries `Set-Cookie: csrftoken=…`. `_EnsureCsrfCookie` never rejects, so this adds no enforcement
-# of its own — it only guarantees the response sets the cookie.
+# carries `Set-Cookie: csrftoken=<value>`. `_EnsureCsrfCookie` never rejects, so this adds no
+# enforcement of its own: it only guarantees the response sets the cookie.
 @method_decorator(ensure_csrf_cookie, name="dispatch")
 class MeView(APIView):
     permission_classes = [permissions.IsAuthenticated]

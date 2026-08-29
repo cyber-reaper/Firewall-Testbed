@@ -11,7 +11,7 @@ import { SiteHeader } from "./site-header";
  *  storefront keeps the editorial default (compass blue), which is what a customer-facing surface
  *  in this design system is supposed to look like.
  *
- *  The product scope belongs on the ONE surface that is genuinely about the firewall — the support
+ *  The product scope belongs on the ONE surface that is genuinely about the firewall: the support
  *  chat's verdict panel, which carries `data-product="ai-firewall"` itself. Scoping it there also
  *  makes the demo read correctly: the shop looks like a shop, and the firewall's presence is
  *  visually distinct from the application it is protecting. */

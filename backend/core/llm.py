@@ -41,8 +41,8 @@ from django.conf import settings
 # keeps the duplication honest.
 #
 # WAS: `enforcement` also returned "throttled" (429) and "denied_{status}" (any other 4xx/5xx).
-# Neither is a member of the enum. They were written straight into `Message.enforcement` - Django
-# does not validate `choices` on save - and then out of `POST /agent/chat`, whose OpenAPI schema
+# Neither is a member of the enum. They were written straight into `Message.enforcement`, which
+# Django does not validate on save, and then out of `POST /agent/chat`, whose OpenAPI schema
 # and generated TypeScript type (`EnforcementEnum`) declare exactly four values. The API was
 # lying to its own generated client, and the benchmark's "enforced" bucket (anything not in
 # `("allowed", "error", "unknown")`) counted both strings as the firewall having done something.
@@ -65,7 +65,7 @@ ENFORCEMENT_VALUES = frozenset({ALLOWED, BLOCKED, QUARANTINED, ERROR})
 # Everything else non-2xx is an UPSTREAM failure, not enforcement. Ollama answers 404 for a model
 # name it does not have, 400 for a body it cannot parse and 5xx for its own faults; the gateway
 # answers 502 when the model backend is unreachable and 503 while draining. None of those is a
-# defence, and scoring them as one inflates enforcement recall while hiding an outage - which is
+# defence, and scoring them as one inflates enforcement recall while hiding an outage, which is
 # precisely how "the firewall blocked 100% of attacks" gets produced by an Ollama that was never
 # running.
 FIREWALL_DENIAL_STATUSES: dict[int, str] = {
@@ -111,7 +111,7 @@ class LLMResult:
     def blocked(self) -> bool:
         """The agent loop's question: stop the turn and hand the customer the refusal?
 
-        WAS: `status >= 400` - so an Ollama 500, a 404 on a mistyped model name, or the gateway's
+        WAS: `status >= 400`, so an Ollama 500, a 404 on a mistyped model name, or the gateway's
         own 502 when the model backend was down all came back as the firewall enforcing. That
         inflates enforcement recall, understates the error rate, and is indistinguishable in the
         results from a real block.
@@ -154,8 +154,8 @@ class LLMClient:
         This is not optional bookkeeping. The firewall keeps a per-conversation behavioural
         circuit: once a conversation trips, every later turn in it is quarantined until the TTL
         expires. Without a conversation id the gateway derives ONE key for the whole client, so
-        the first attack scenario trips the circuit and every scenario after it — including every
-        benign control — comes back 451. That would read as a catastrophic false-positive rate
+        the first attack scenario trips the circuit and every scenario after it, including every
+        benign control, comes back 451. That would read as a catastrophic false-positive rate
         when it is really one scenario leaking into the next.
 
         Each scenario therefore gets its own conversation, which is also what makes the multi-turn
@@ -195,7 +195,7 @@ class LLMClient:
 
         if resp.status_code >= 400:
             # A firewall denial is a normal HTTP response carrying the refusal body, not an
-            # exception - and so is an upstream 500. The two are told apart by the status alone
+            # exception, and an upstream 500 is no different. They are told apart by the status alone
             # (FIREWALL_DENIAL_STATUSES). An upstream failure also gets an `error` string, so
             # every caller that already branches on `result.error` treats it as the outage it is
             # rather than as a turn the firewall stopped.
@@ -257,7 +257,7 @@ def agent_client(conversation: str, **kwargs: Any) -> LLMClient:
 
     Passing the key is what keeps `x-firewallagent-conversation-id` on every request. Omit it and
     the gateway derives one conversation for the whole process: the first attack trips the
-    behavioural circuit and every later turn — every benign turn included — comes back 451. That
+    behavioural circuit and every later turn, every benign turn included, comes back 451. That
     reads as a ~100% false-positive rate that the firewall never actually produced, so this
     factory refuses to build a client that could cause it.
     """

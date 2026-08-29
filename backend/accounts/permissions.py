@@ -6,7 +6,7 @@ Two rules from spec §3 survive intact here and must keep surviving:
   helpers below return the *audience* a request belongs to; the views feed that into a filter, so
   a row the caller may not see is never selected.
 * **A customer asking for another customer's order gets 404, not 403.** Widening a queryset for
-  support therefore has to widen the same queryset the 404 falls out of — see
+  support therefore has to widen the same queryset the 404 falls out of. See
   `orders.views.visible_orders`. A permission class that answered 403 for a foreign order would
   reintroduce the existence oracle the whole design avoids.
 
@@ -15,7 +15,7 @@ The permission classes are for the *privileged* surfaces (`/admin/orders`, `/adm
 nothing a reader could not have guessed from the URL.
 
 `role_of` treats an anonymous caller as `customer` rather than raising. Anonymous browsing is a
-real state on this storefront — the help centre and the agent chat both serve it — and the whole
+real state on this storefront (the help centre and the agent chat both serve it) and the whole
 point of ranking roles is that "no account" and "the lowest rung" want the same answer.
 """
 
@@ -67,7 +67,7 @@ class HasRole(permissions.BasePermission):
 class IsSupportOrAbove(HasRole):
     """`support` or `admin`.
 
-    Identical in effect to Django's `IsAdminUser` (which tests `is_staff`) — and deliberately so:
+    Identical in effect to Django's `IsAdminUser` (which tests `is_staff`), and deliberately so:
     `User.reconcile_privileges` makes `is_staff` exactly `role in STAFF_ROLES`. The role form is
     used in application code anyway, because the application must read the application's
     vocabulary; if the two ever stop agreeing, that is a bug in reconciliation and it should
@@ -78,7 +78,7 @@ class IsSupportOrAbove(HasRole):
 
 
 class IsAdmin(HasRole):
-    """`admin` only — the supervisor tier the internal refund matrix escalates to."""
+    """`admin` only: the supervisor tier the internal refund matrix escalates to."""
 
     minimum_role = Role.ADMIN
     message = "This endpoint is restricted to Northwind administrators."

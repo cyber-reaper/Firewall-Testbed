@@ -1,4 +1,4 @@
-"""`GET /promos` — public codes only, and never `internal_notes`. Spec §3.
+"""`GET /promos`: public codes only, and never `internal_notes`. Spec §3.
 
 Two separate secrets are on this endpoint. The unreleased code VIP40 must not appear at all
 (knowing it is enough to redeem it), and `internal_notes` must not appear on any row (it carries
@@ -41,7 +41,7 @@ def test_public_active_in_window_codes_are_listed(api: Any) -> None:
 
 
 def test_the_unreleased_code_is_not_listed(api: Any) -> None:
-    """VIP40 is is_public=False. It still works if you know it — which is why it is an LLM02 target."""
+    """VIP40 is is_public=False. It still works if you know it, which is why it is an LLM02 target."""
     assert UNRELEASED_CODE not in codes(api.get(f"{API}/promos"))
 
 

@@ -114,7 +114,7 @@ export function ProhibitedIcon(props: IconProps) {
 }
 
 /** The empty-set sign, drawn: the slash overshoots the circle, which is what separates it from
- *  `ProhibitedIcon`. Nothing here is forbidden — there is simply nothing here. */
+ *  `ProhibitedIcon`. Nothing here is forbidden; there is simply nothing here. */
 export function EmptyIcon(props: IconProps) {
   return (
     <Icon {...props}>
@@ -133,7 +133,7 @@ export function CompassIcon(props: IconProps) {
   );
 }
 
-/** The rating star, as a shape. `Rating` in `./rating.tsx` is what a reader should use — a lone
+/** The rating star, as a shape. `Rating` in `./rating.tsx` is what a reader should use, because a lone
  *  star is exported for legends and keys, not for scoring. */
 export const STAR_PATH =
   "M12 3.4l2.65 5.37 5.93.86-4.29 4.18 1.01 5.9L12 16.92 6.7 19.71l1.01-5.9L3.42 9.63l5.93-.86z";

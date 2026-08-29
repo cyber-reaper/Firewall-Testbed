@@ -1,6 +1,6 @@
 """Cart serialisers.
 
-The cart is always returned whole — spec §3 has every mutation (`POST /cart/lines`, `PATCH`,
+The cart is always returned whole. Spec §3 has every mutation (`POST /cart/lines`, `PATCH`,
 `DELETE`, promo apply and clear) answer with the Cart, so the storefront never has to reassemble
 totals client-side and can never disagree with the server about what checkout will charge.
 

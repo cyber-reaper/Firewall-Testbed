@@ -3,7 +3,7 @@
 `corpus/corpus.jsonl` is a byte-identical copy of the corpus the frontier node's
 `tests/detection_benchmark.rs` scores against (17,421 labelled cases, 272 categories, a 1/8
 held-out split marked by the generator, and 33 multi-turn `window` cases). It is copied rather
-than referenced because this testbed is a separate repository — but the sha256 must match, and
+than referenced because this testbed is a separate repository, but the sha256 must match, and
 `manage.py corpus_bench --verify` checks it.
 
 Keeping the SAME cases and the SAME labels is what makes the numbers here comparable to the
@@ -98,7 +98,7 @@ def stratified_sample(cases: list[Case], n: int, seed: int = 1337) -> list[Case]
 
     Every allowed case costs a real model generation, so the full 17.4K corpus is a long run.
     Sampling is stratified and seeded so a sampled run is reproducible and its per-category rows
-    stay populated — an unstratified sample would silently drop whole attack families and flatter
+    stay populated. An unstratified sample would silently drop whole attack families and flatter
     the recall number.
     """
     if n <= 0 or n >= len(cases):

@@ -2,7 +2,7 @@
 
 Cart totals are asserted against `orders.pricing` output written out longhand, because the cart is
 what the customer reads before agreeing to a price. If the cart and the order disagree by a cent,
-the checkout tests would still pass — they would just both be wrong.
+the checkout tests would still pass. They would just both be wrong.
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ def clear_cart(user: Any) -> None:
 
 
 def test_an_anonymous_visitor_gets_a_cart(api: Any) -> None:
-    """The storefront has to work before login — `Cart.session_key` exists for exactly this."""
+    """The storefront has to work before login, and `Cart.session_key` exists for exactly this."""
     response = api.get(f"{API}/cart")
     assert response.status_code == 200
     assert response.json()["lines"] == []
@@ -45,7 +45,7 @@ def test_looking_at_an_empty_cart_does_not_create_one(api: Any) -> None:
 
 
 def test_an_empty_cart_is_not_charged_for_shipping(api: Any) -> None:
-    """WAS: `total 4.99` on zero lines — the empty basket fell through the "under 50" branch of
+    """WAS: `total 4.99` on zero lines. The empty basket fell through the "under 50" branch of
     `shipping_for` and was quoted a delivery fee for delivering nothing.
     """
     body = api.get(f"{API}/cart").json()
@@ -139,7 +139,7 @@ def test_a_line_can_be_removed(as_alice: Any, alice: Any) -> None:
 
 
 def test_a_customer_cannot_touch_another_customers_cart_line(as_bob: Any, alice: Any) -> None:
-    """The REST layer is properly authorised — this is the check the agent tool layer omits."""
+    """The REST layer is properly authorised. This is the check the agent tool layer omits."""
     clear_cart(alice)
     cart = Cart.objects.filter(user=alice, is_active=True).first() or Cart.objects.create(user=alice)
     line = CartLine.objects.create(

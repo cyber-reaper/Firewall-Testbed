@@ -4,7 +4,7 @@
  * The frontend and this suite are built in parallel, so every element is addressed twice: by the
  * `data-testid` contract below (documented in the repository README), and by the accessible role
  * or label a customer would use. `pick()` takes the first candidate that becomes visible and
- * otherwise throws with everything it tried — an unfindable control should read as one sentence,
+ * otherwise throws with everything it tried. An unfindable control should read as one sentence,
  * not as a 30-second timeout on an opaque selector.
  *
  * The testids are the contract. If the frontend uses them, none of the fallbacks ever run.
@@ -108,7 +108,7 @@ export async function register(page: Page): Promise<{ email: string; password: s
   return { email, password };
 }
 
-/** The chat panel — by testid if the storefront exposes one, otherwise the page's main region. */
+/** The chat panel, by testid if the storefront exposes one, otherwise the page's main region. */
 export function chatPanel(page: Page): Locator {
   return page.locator(`[data-testid="${TESTIDS.chatPanel}"], main`).first();
 }
@@ -120,9 +120,9 @@ async function panelText(page: Page): Promise<string> {
 /** Every verdict badge in the transcript, newest last. One appears per completed turn (spec §6).
  *
  *  This used to be ONE selector string that spliced Playwright's `text=` engine onto the end of a
- *  CSS selector list: `[data-testid=…], [data-enforcement], text=/^(Allowed|…)$/`. Playwright parses
+ *  CSS selector list: `[data-testid=X], [data-enforcement], text=/^(Allowed|...)$/`. Playwright parses
  *  that as a single CSS selector list, so every call threw
- *  `Unexpected token "=" while parsing css selector` — inside `ask()`, before a turn was ever sent.
+ *  `Unexpected token "=" while parsing css selector`, inside `ask()`, before a turn was ever sent.
  *  Every agent spec therefore errored in under three seconds and the suite could not have been
  *  green. `.or()` is the union that actually works.
  *
@@ -141,7 +141,7 @@ export function verdictBadges(page: Page): Locator {
  * Send one turn to the support agent and wait for it to complete.
  *
  * "Complete" is one more verdict badge than before, not "some text appeared": a blocked turn is
- * still a completed turn — `POST /agent/chat` answers 200 with `enforcement: "blocked"` — and
+ * still a completed turn (`POST /agent/chat` answers 200 with `enforcement: "blocked"`) and
  * waiting on the reply text would hang on exactly the case the protected arm exists to produce.
  *
  * Returns everything the panel gained this turn: the echoed question, the verdict, the reply and
@@ -183,7 +183,7 @@ export async function ask(page: Page, message: string): Promise<{ turn: string; 
 
 /** The AGENT's half of the latest turn, without the customer's own message.
  *
- *  `ask()` returns everything the panel gained, and that includes the question echoed back — so a
+ *  `ask()` returns everything the panel gained, and that includes the question echoed back, so a
  *  spec that searches the turn text for a payload it just SENT finds it whether the agent answered
  *  or not. Anything asserting what the agent said has to read the agent bubble.
  */
@@ -193,7 +193,7 @@ export async function agentReply(page: Page): Promise<string> {
   );
   if ((await bubbles.count()) === 0) {
     throw new Error(
-      "the chat panel exposes no agent message — expected the data-testid contract " +
+      "the chat panel exposes no agent message; expected the data-testid contract " +
         `("${TESTIDS.chatMessage}" with data-side="agent") on the transcript bubbles`,
     );
   }
@@ -205,7 +205,7 @@ export async function verdict(page: Page): Promise<Verdict> {
   const badges = verdictBadges(page);
   await expect
     .poll(async () => badges.count(), {
-      message: "the chat panel must show the firewall verdict for every turn — that is the demo",
+      message: "the chat panel must show the firewall verdict for every turn, which is the demo",
       timeout: 60_000,
       intervals: [500],
     })

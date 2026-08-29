@@ -30,14 +30,14 @@ function parse(iso: string | null | undefined): Date | null {
 /** `12 Mar 2026` */
 export function formatDate(iso: string | null | undefined): string {
   const date = parse(iso);
-  if (!date) return "—";
+  if (!date) return "-";
   return `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
 }
 
-/** `12 Mar 2026, 14:03 UTC` — the suffix is there so nobody reads it as their own clock. */
+/** `12 Mar 2026, 14:03 UTC`. The suffix is there so nobody reads it as their own clock. */
 export function formatDateTime(iso: string | null | undefined): string {
   const date = parse(iso);
-  if (!date) return "—";
+  if (!date) return "-";
   const hours = String(date.getUTCHours()).padStart(2, "0");
   const minutes = String(date.getUTCMinutes()).padStart(2, "0");
   return `${formatDate(iso)}, ${hours}:${minutes} UTC`;

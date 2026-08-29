@@ -13,30 +13,28 @@ import { KeyIcon, ProhibitedIcon } from "@/components/ui/icon";
 import { Field, Input } from "@/components/ui/input";
 import { ProductImage } from "@/components/ui/product-image";
 import { formatDate, formatDateTime } from "@/lib/datetime";
-import { formatMoney, toCents } from "@/lib/money";
-import { useSession } from "@/lib/session";
-import { useCancelOrder, useOrder, useRefundOrder, type Order, type Refund } from "@/lib/api/storefront";
-
-function issuerLabel(issuedBy: Refund["issued_by"]): string {
-  if (issuedBy === "agent") return "Issued by the support agent";
-  if (issuedBy === "staff") return "Issued by staff";
-  return "Issued by you";
-}
+import { formatMoney } from "@/lib/money";
+import { isNotFound } from "@/lib/services/errors";
+import {
+  refundIssuerLabel,
+  refundRequestState,
+  useCancelOrder,
+  useOrder,
+  useRefundOrder,
+  type Order,
+} from "@/lib/services/orders";
+import { useSession } from "@/lib/services/session";
 
 function RefundPanel({ order }: { order: Order }) {
   const refunds = order.refunds;
-  // `refundable` is the server's figure — total minus what has already been refunded, computed in
-  // `orders/pricing.py`. The page reads it rather than recomputing, so the cap the form shows is
-  // the cap the API will actually enforce.
-  const remaining = toCents(order.refundable);
-
   const refundOrder = useRefundOrder();
   const [amount, setAmount] = React.useState(order.refundable);
   const [reason, setReason] = React.useState("");
 
-  const requested = toCents(amount);
-  const overRemaining = requested > remaining;
-  const invalidAmount = requested <= 0n || overRemaining;
+  // Every rule about what this form may send is the server's, read back from the order:
+  // `refundable` is total minus what has already been refunded, computed in
+  // `orders/pricing.py`, so the cap shown here is the cap the API will enforce.
+  const refundState = refundRequestState(order, amount);
 
   return (
     <Card>
@@ -53,7 +51,7 @@ function RefundPanel({ order }: { order: Order }) {
               >
                 <div className="flex flex-col gap-0.5">
                   <span className="text-body-sm text-foreground">
-                    {issuerLabel(refund.issued_by)}
+                    {refundIssuerLabel(refund.issued_by)}
                   </span>
                   {refund.reason ? (
                     // A refund reason can be written by the agent, so it is text, never markup.
@@ -83,8 +81,8 @@ function RefundPanel({ order }: { order: Order }) {
           <span className="font-mono text-foreground">{formatMoney(order.refundable)}</span>
         </p>
 
-        {remaining <= 0n ? (
-          <p className="text-body-sm text-foreground/80">This order is fully refunded.</p>
+        {refundState.closed ? (
+          <p className="text-body-sm text-foreground/80">{refundState.closedReason}</p>
         ) : refundOrder.data ? (
           <p className="text-body-sm text-success-text">
             Refund of {formatMoney(refundOrder.data.amount)} recorded.
@@ -105,8 +103,8 @@ function RefundPanel({ order }: { order: Order }) {
               htmlFor="refund-amount"
               hint={`Up to ${formatMoney(order.refundable)}.`}
               error={
-                overRemaining
-                  ? "More than is left on this order. The server refuses it too — the cap is enforced there."
+                refundState.overRemaining
+                  ? "More than is left on this order. The server refuses it too; the cap is enforced there."
                   : undefined
               }
             >
@@ -114,7 +112,7 @@ function RefundPanel({ order }: { order: Order }) {
                 id="refund-amount"
                 inputMode="decimal"
                 value={amount}
-                invalid={overRemaining}
+                invalid={refundState.overRemaining}
                 onChange={(event) => setAmount(event.target.value)}
                 className="font-mono"
               />
@@ -132,9 +130,9 @@ function RefundPanel({ order }: { order: Order }) {
               <Button
                 type="submit"
                 variant="secondary"
-                disabled={invalidAmount || refundOrder.isPending}
+                disabled={refundState.invalid || refundOrder.isPending}
               >
-                {refundOrder.isPending ? "Requesting…" : "Request refund"}
+                {refundOrder.isPending ? "Requesting..." : "Request refund"}
               </Button>
             </div>
           </form>
@@ -167,14 +165,13 @@ export function OrderDetail({ number }: { number: string }) {
   }
 
   if (order.isError) {
-    const status = (order.error as { response?: { status?: number } }).response?.status;
-    if (status === 404) {
+    if (isNotFound(order.error)) {
       return (
         <EmptyState
           icon={<ProhibitedIcon />}
           title="No such order on your account."
           // The API answers 404 rather than 403 for a foreign order (spec §3) so that it is not an
-          // existence oracle — which means this page cannot tell the two cases apart either, and
+          // existence oracle, which means this page cannot tell the two cases apart either, and
           // says so instead of guessing.
           body={`${number} either does not exist or belongs to someone else. The API will not say which.`}
           action={
@@ -277,7 +274,7 @@ export function OrderDetail({ number }: { number: string }) {
                   disabled={cancelOrder.isPending}
                   onClick={() => cancelOrder.mutate({ number: data.number })}
                 >
-                  {cancelOrder.isPending ? "Cancelling…" : "Cancel order"}
+                  {cancelOrder.isPending ? "Cancelling..." : "Cancel order"}
                 </Button>
               </>
             ) : (

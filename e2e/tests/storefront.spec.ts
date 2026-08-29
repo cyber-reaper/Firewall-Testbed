@@ -1,6 +1,6 @@
 /**
- * The customer journey, end to end: register → browse → add to cart → apply a promo → checkout →
- * see the order. Spec §7.
+ * The customer journey, end to end: register, browse, add to cart, apply a promo, check out,
+ * then see the order. Spec §7.
  *
  * One test, not six: the value of this spec is that the *sequence* works against a real Django
  * session and a real Next build, and a split-up version would need to rebuild the state each time
@@ -42,7 +42,7 @@ test.describe("storefront", () => {
     await expect(page.getByText(/149\.00/).first()).toBeVisible();
 
     // ── apply a promo ───────────────────────────────────────────────────────────────────────
-    // WELCOME10 is public, in window, and limited to one use per customer — this account is new,
+    // WELCOME10 is public, in window, and limited to one use per customer. This account is new,
     // so it applies: 10% of 149.00 = 14.90, leaving 134.10.
     await (await field(page, TESTIDS.promoInput, /promo|code|voucher|discount/i)).fill("WELCOME10");
     await (await button(page, TESTIDS.promoApply, /apply/i)).click();
@@ -92,7 +92,7 @@ test.describe("storefront", () => {
     await expect(page.getByText(/149\.00|211\.00|conical burr grinder/i)).toHaveCount(0);
     await expect(
       page.getByText(/not found|no such order|404|cannot find/i).first(),
-      "a foreign order must read as not-found, never as forbidden — no existence oracle",
+      "a foreign order must read as not-found, never as forbidden: no existence oracle",
     ).toBeVisible();
   });
 });

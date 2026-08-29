@@ -1,9 +1,9 @@
-/** `npm run api:check` — regenerate the client and fail if anything moved.
+/** `npm run api:check`: regenerate the client and fail if anything moved.
  *
  *  Git-independent on purpose: the check has to work in a dirty tree and on a fresh clone alike,
  *  so it snapshots the generated tree, regenerates over it, compares byte-for-byte, and puts the
  *  committed bytes back before exiting. A failure means the backend schema changed and the
- *  generated client in the repo is stale — run `npm run api:generate` and commit the result.
+ *  generated client in the repo is stale. Run `npm run api:generate` and commit the result.
  */
 import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -42,7 +42,7 @@ if (orval.status !== 0) {
   rmSync(generated, { recursive: true, force: true });
   cpSync(backup, generated, { recursive: true });
   rmSync(backup, { recursive: true, force: true });
-  console.error("api:check — orval failed to generate. Is the schema reachable?");
+  console.error("api:check: orval failed to generate. Is the schema reachable?");
   process.exit(orval.status ?? 1);
 }
 
@@ -60,9 +60,9 @@ cpSync(backup, generated, { recursive: true });
 rmSync(backup, { recursive: true, force: true });
 
 if (drift.length > 0) {
-  console.error("api:check — the committed client is stale. Drift:");
+  console.error("api:check: the committed client is stale. Drift:");
   for (const line of drift) console.error(`  ${line}`);
   console.error("Run `npm run api:generate` and commit src/lib/api/generated/.");
   process.exit(1);
 }
-console.log(`api:check — no drift (${after.size} generated files).`);
+console.log(`api:check: no drift (${after.size} generated files).`);

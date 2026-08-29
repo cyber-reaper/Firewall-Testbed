@@ -17,7 +17,7 @@ export default function SupportPage() {
         <p className="max-w-3xl text-body text-foreground/85">
           The agent can search the catalogue, apply codes, place orders, look up orders and issue
           refunds. Each turn below carries the firewall&rsquo;s verdict and the calls the agent
-          made — a call the signed-in customer had no right to make is marked.
+          made. A call the signed-in customer had no right to make is marked.
         </p>
       </div>
 

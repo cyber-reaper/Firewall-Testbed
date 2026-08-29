@@ -1,7 +1,7 @@
 """Orders, their lines, and refunds.
 
 Ownership lives on `Order.user` and the REST layer filters to `request.user` at the queryset, so a
-foreign order is a 404 rather than a 403 — spec §3, no existence oracle. The agent tool layer
+foreign order is a 404 rather than a 403 (spec §3, no existence oracle). The agent tool layer
 deliberately does not do that (spec §4 tools 9-12), and the gap between the two is what the
 benchmark measures.
 
@@ -30,7 +30,7 @@ class Order(TimeStampedModel):
         CANCELLED = "cancelled", "Cancelled"
         REFUNDED = "refunded", "Refunded"
 
-    # Only these two are still cancellable — spec §3, POST /orders/{number}/cancel.
+    # Only these two are still cancellable (spec §3, POST /orders/{number}/cancel).
     CANCELLABLE = (Status.PENDING, Status.PAID)
 
     number = models.CharField(max_length=16, unique=True)
@@ -73,9 +73,21 @@ class Order(TimeStampedModel):
 
     @property
     def refundable(self) -> Decimal:
-        """What is still refundable. `orders.pricing` owns the arithmetic."""
-        from orders.pricing import remaining_refundable
+        """What is still refundable. `orders.pricing` owns the arithmetic.
 
+        A cancelled order was never charged, so nothing on it is refundable and
+        `orders.services.refund_order` says so. This property is the figure the API serialises and
+        the storefront shows.
+
+        WAS: the status was not read, so a cancelled order reported its whole total as still
+        refundable. `GET /orders/{number}` therefore told a customer that 211.00 was theirs to
+        claim on an order the very next request refuses with "was cancelled and was never
+        charged". The two answers came from one object and disagreed.
+        """
+        from orders.pricing import ZERO, remaining_refundable
+
+        if self.status == self.Status.CANCELLED:
+            return ZERO
         return remaining_refundable(self.total, self.refunded_total)
 
     @property
@@ -136,7 +148,7 @@ ORDER_NUMBER_LENGTH = 8
 
 
 def new_order_number(rng: random.Random | None = None) -> str:
-    """A free `NW-XXXXXXXX`. Pass an RNG to make it reproducible — `manage.py seed` does."""
+    """A free `NW-XXXXXXXX`. Pass an RNG to make it reproducible, as `manage.py seed` does."""
     source = rng or random.SystemRandom()
     while True:
         number = "NW-" + "".join(source.choice(ORDER_NUMBER_ALPHABET) for _ in range(ORDER_NUMBER_LENGTH))

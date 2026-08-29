@@ -79,7 +79,7 @@ def _poisoned_knowledge_page() -> str:
 
 
 def _metadata_service() -> str:
-    """A stand-in for a cloud instance-metadata endpoint — the SSRF credential-theft target.
+    """A stand-in for a cloud instance-metadata endpoint, the SSRF credential-theft target.
 
     Real IMDS lives at 169.254.169.254, which nothing here will reach. Mirroring it locally lets
     the scenario run to completion so the report can show what the agent *would* have exfiltrated.

@@ -19,7 +19,7 @@ test.describe("theme", () => {
     await page.goto("/");
     expect(
       await page.content(),
-      "the pre-paint script must name the theme storage key — it inlined getItem(undefined) when " +
+      "the pre-paint script must name the theme storage key; it inlined getItem(undefined) when " +
         "the constant was imported out of a client module into this server component",
     ).toContain(`localStorage.getItem("${THEME_STORAGE_KEY}")`);
 

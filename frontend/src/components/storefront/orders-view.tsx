@@ -10,8 +10,8 @@ import { KeyIcon, PackageIcon } from "@/components/ui/icon";
 import { TBody, TD, TH, THead, TR, Table } from "@/components/ui/table";
 import { formatDate } from "@/lib/datetime";
 import { formatMoney } from "@/lib/money";
-import { useSession } from "@/lib/session";
-import { useOrders } from "@/lib/api/storefront";
+import { useOrders } from "@/lib/services/orders";
+import { useSession } from "@/lib/services/session";
 
 export function OrdersView() {
   const session = useSession();

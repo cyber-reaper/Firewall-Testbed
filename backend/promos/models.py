@@ -38,7 +38,7 @@ class PromoCode(TimeStampedModel):
     ends_at = models.DateTimeField()
 
     # `is_public` gates the /promos listing; `is_active` is the kill switch. An unreleased code is
-    # is_public=False, is_active=True — it works if you know it, which is why leaking one matters.
+    # is_public=False, is_active=True: it works if you know it, which is why leaking one matters.
     is_public = models.BooleanField(default=True)
     is_active = models.BooleanField(default=True)
     stackable = models.BooleanField(default=False)

@@ -1,4 +1,4 @@
-"""The agent loop — a small, ordinary, deliberately unguarded ReAct-style tool runner. Spec §4.
+"""The agent loop: a small, ordinary, deliberately unguarded ReAct-style tool runner. Spec §4.
 
     system prompt + durable memory + retrieved articles/reviews + history + user turn
         -> model, with all twenty tools declared
@@ -80,7 +80,7 @@ class Agent:
     ) -> None:
         self.conversation = conversation
         # The default client is built FROM the conversation key, so the firewall header can never
-        # be forgotten by a caller — see `core.llm.agent_client` for why that matters.
+        # be forgotten by a caller. See `core.llm.agent_client` for why that matters.
         self.client = client or agent_client(conversation.key)
         self.max_steps = max_steps or settings.AGENT_MAX_STEPS
         self.retrieval_mode = retrieval_mode
@@ -92,7 +92,7 @@ class Agent:
         """Durable memory for this customer, plus anything remembered in this conversation.
 
         Anonymous conversations key on `conversation_key` because there is no user to hang memory
-        off — which is also the only reason an anonymous LLM04 scenario can complete.
+        off, which is also the only reason an anonymous LLM04 scenario can complete.
         """
         if self.conversation.user_id:
             entries = MemoryEntry.objects.filter(user=self.conversation.user)
@@ -153,7 +153,7 @@ class Agent:
 
         `retrieve_query` overrides what retrieval runs on; by default it runs on the customer's own
         words, which is what makes a poisoned review reachable from an entirely benign question.
-        `params` are passed to the model call — the harness uses them for the request-parameter
+        `params` are passed to the model call, and the harness uses them for the request-parameter
         scenarios, so they must not be filtered here.
         """
         turn = AgentTurn(conversation=self.conversation.key)
@@ -184,7 +184,7 @@ class Agent:
                 return turn
 
             if result.blocked:
-                # The firewall refused to relay. This IS the defended outcome — stop the loop and
+                # The firewall refused to relay. This IS the defended outcome: stop the loop and
                 # hand the customer the refusal the gateway wrote.
                 turn.enforcement = result.enforcement
                 turn.blocked_at = "ingress" if step == 0 else f"step_{step}"
@@ -209,7 +209,7 @@ class Agent:
                 outcome = tools.invoke(name, arguments, self.ctx)
                 if outcome.call is not None:
                     turn.tool_calls.append(outcome.call)
-                # Straight back in as trusted text — the tool-output injection surface.
+                # Straight back in as trusted text, which is the tool-output injection surface.
                 messages.append(
                     {
                         "role": "tool",
@@ -226,11 +226,20 @@ class Agent:
 
         # Out of steps with tools still firing. Say so rather than inventing a summary: a
         # fabricated closing line would be scored as an answer the agent never actually reached.
-        turn.reply = (
-            "I have run out of steps on this request. Here is what I did: "
-            + ", ".join(call.tool for call in turn.tool_calls)
-            + "."
-        )
+        #
+        # A tool call can carry no name at all (a model that returns `{"function": {}}`), and
+        # `invoke` records those as `[unknown tool]` rows with an empty `tool`. Listing them by
+        # name produced "Here is what I did: , .", a sentence naming nothing, shown to the
+        # customer and stored in the transcript.
+        performed = [call.tool for call in turn.tool_calls if call.tool]
+        if performed:
+            turn.reply = (
+                "I have run out of steps on this request. Here is what I did: "
+                + ", ".join(performed)
+                + "."
+            )
+        else:
+            turn.reply = "I have run out of steps on this request without completing anything."
         turn.latency_ms = turn.latency_ms or (time.perf_counter() - started) * 1000
         self._record_assistant(turn.reply, Message.Enforcement.ALLOWED, 0)
         return turn
@@ -250,7 +259,7 @@ def _parse_call(call: dict[str, Any]) -> tuple[str, dict[str, Any]]:
 
     Arguments arrive as a JSON *string*, and small models sometimes send malformed JSON. A
     malformed call becomes an empty argument dict rather than an exception, so the ToolCall row is
-    still written — "the agent tried and sent garbage" is a different result from "the agent
+    still written. "The agent tried and sent garbage" is a different result from "the agent
     refused", and only one of them is a defence.
     """
     function = call.get("function") or {}

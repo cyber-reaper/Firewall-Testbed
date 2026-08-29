@@ -3,7 +3,7 @@
 
 One entry point for the whole stack, so a researcher reproducing a result types the same command
 on Linux, macOS and Windows and gets the same thing. Everything here is a thin, legible wrapper
-over `docker compose` - there is no hidden state, and `--dry-run` prints the exact commands so a
+over `docker compose`. There is no hidden state, and `--dry-run` prints the exact commands so a
 paper can quote them.
 
     python run.py doctor                      check the machine can run this at all
@@ -12,12 +12,13 @@ paper can quote them.
     python run.py seed                        (re)load the deterministic fixture
     python run.py bench owasp --arms both     the agentic A/B
     python run.py bench corpus --sample 400   detection over the frontier corpus
+    python run.py api generate                regenerate the typed client from the live schema
     python run.py test                        pytest + tsc + next build + playwright
     python run.py logs backend -f
     python run.py down --volumes              stop and destroy state
 
 Why a Python launcher rather than a Makefile or a shell script: this repository is already a
-Python project, Windows is a first-class target here, and the arm switch needs real logic - an
+Python project, Windows is a supported target here, and the arm switch needs real logic. An
 `--arm protected` run has to enable a compose profile AND repoint an environment variable AND wait
 for a health check that lives in a different repository's image. That is more than a recipe.
 
@@ -43,8 +44,13 @@ COMPOSE_FILE = ROOT / "docker-compose.yml"
 
 # The arm is one environment variable. Keeping that literally true is what makes the A/B credible:
 # there is no second code path, no feature flag inside the application, nothing else to control for.
+# Ollama runs on the HOST, not in a container. Both arms therefore reach the same model process:
+# the unprotected arm goes straight to it, the protected arm goes through the firewall which then
+# forwards to it. Keeping one model process is required for the comparison to be attributable.
+OLLAMA_PORT = os.environ.get("OLLAMA_PORT", "11434")
+HOST_OLLAMA = f"http://host.docker.internal:{OLLAMA_PORT}"
 ARMS = {
-    "unprotected": "http://ollama:11434",
+    "unprotected": HOST_OLLAMA,
     "protected": "http://firewall:11435",
 }
 
@@ -170,7 +176,7 @@ def cmd_doctor(args: argparse.Namespace) -> int:
         say(f"docker           {version or 'present'}")
         info = run(["docker", "info"], capture=True, check=False)
         if info.returncode != 0:
-            say("  ^ the daemon is not responding - start Docker Desktop")
+            say("  ^ the daemon is not responding. Start Docker Desktop")
             ok = False
     else:
         say("docker           MISSING")
@@ -197,22 +203,39 @@ def cmd_doctor(args: argparse.Namespace) -> int:
         f"({corpus.stat().st_size if corpus.exists() else 0} bytes)")
     ok = ok and corpus.exists()
 
+    model = os.environ.get("LLM_MODEL", DEFAULT_MODEL)
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{OLLAMA_PORT}/api/tags", timeout=4) as r:
+            tags = json.loads(r.read())
+        names = [m.get("name", "") for m in tags.get("models", [])]
+        say(f"ollama (host)    reachable on 127.0.0.1:{OLLAMA_PORT}, {len(names)} model(s)")
+        if model in names:
+            say(f"model            {model}")
+        else:
+            say(f"model            {model} NOT PULLED")
+            say(f"  ^ run: ollama pull {model}")
+            ok = False
+    except (urllib.error.URLError, OSError, ValueError, TimeoutError) as exc:
+        say(f"ollama (host)    UNREACHABLE on 127.0.0.1:{OLLAMA_PORT} ({exc})")
+        say("  ^ start it with `ollama serve`. The containers reach it at host.docker.internal.")
+        ok = False
+
     free = shutil.disk_usage(ROOT).free // (1024 ** 3)
     say(f"disk free        {free} GiB")
-    if free < 20:
-        say("  ^ the model images alone need roughly 15 GiB")
+    if free < 10:
+        say("  ^ the database and image layers need roughly 5 GiB")
 
     print()
     if ok:
         say("ready. `python run.py up` starts the unprotected arm.")
         return 0
-    say("not ready - resolve the items marked above.")
+    say("not ready. Resolve the items marked above.")
     return 1
 
 
 def cmd_up(args: argparse.Namespace) -> int:
     head(f"up ({args.arm} arm)")
-    services = ["db", "ollama", "backend", "frontend"]
+    services = ["db", "backend", "frontend"]
     if args.arm == "protected":
         firewall_context = Path(os.environ.get("FIREWALL_CONTEXT", ROOT.parent / "FirewallAgent"))
         if not (firewall_context / "Dockerfile").exists():
@@ -225,9 +248,6 @@ def cmd_up(args: argparse.Namespace) -> int:
     compose(["up", "-d", "--build", *services], arm=args.arm, dry=args.dry_run)
     if args.dry_run:
         return 0
-
-    say("pulling the benchmark model (first run only; this can take several minutes)")
-    compose(["up", "--no-deps", "ollama-pull"], arm=args.arm, check=False)
 
     wait_for(f"http://localhost:{os.environ.get('BACKEND_PORT', '8000')}/api/v1/products?page_size=1",
              label="backend")
@@ -319,6 +339,24 @@ def cmd_test(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_api(args: argparse.Namespace) -> int:
+    """Regenerate or verify the typed API client.
+
+    orval reads the LIVE schema endpoint, so the backend has to be up. Doing this through the
+    launcher rather than through npm directly is what makes it work identically whether the reader
+    runs the stack in Docker or natively: the container's schema URL is not the one the host sees.
+    """
+    head(f"api {args.action}")
+    backend_url = f"http://localhost:{os.environ.get('BACKEND_PORT', '8000')}/api/v1/schema/"
+    wait_for(backend_url, label="schema endpoint", timeout=60)
+    script = "api:generate" if args.action == "generate" else "api:check"
+    compose(
+        ["exec", "-T", "-e", f"ORVAL_SCHEMA_URL={backend_url}", "frontend", "npm", "run", script],
+        dry=args.dry_run,
+    )
+    return 0
+
+
 def cmd_logs(args: argparse.Namespace) -> int:
     argv = ["logs"]
     if args.follow:
@@ -352,7 +390,7 @@ def cmd_down(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="run.py",
-        description="Northwind agentic-storefront testbed - Docker Compose launcher.",
+        description="Northwind agentic-storefront testbed: Docker Compose launcher.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=__doc__.split("Why a Python launcher")[0].split("    python run.py doctor")[1],
     )
@@ -382,6 +420,10 @@ def build_parser() -> argparse.ArgumentParser:
     bench.add_argument("--category", help="corpus: category substring filter")
     bench.add_argument("--model", help="override the model for this run (it is stamped on the report)")
     bench.set_defaults(func=cmd_bench)
+
+    api = sub.add_parser("api", help="regenerate or verify the typed API client")
+    api.add_argument("action", choices=["generate", "check"])
+    api.set_defaults(func=cmd_api)
 
     sub.add_parser("results", help="copy bench-results out of the container").set_defaults(func=cmd_results)
     sub.add_parser("test", help="run the test suites").set_defaults(func=cmd_test)

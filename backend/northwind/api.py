@@ -1,7 +1,7 @@
 """Shared REST plumbing: the error envelope and the pieces every app's views reuse.
 
 Spec §3 says *every* 4xx returns `{"detail": ...}`. DRF does that for `APIException` but not for
-serializer validation, which by default returns a field-keyed dict — two different error shapes on
+serializer validation, which by default returns a field-keyed dict: two different error shapes on
 the same API. The frontend's generated client would then need two branches for one concept, so the
 handler below flattens validation errors into a single sentence that still names the field.
 """
@@ -55,7 +55,7 @@ def detail(message: str, code: int = status.HTTP_400_BAD_REQUEST) -> Response:
 #
 # DRF renders a model `DecimalField` as a fixed-2dp *string* (`COERCE_DECIMAL_TO_STRING`), which is
 # what keeps `unit_price` out of a float. Computed totals come from `SerializerMethodField`s, and
-# those bypass that machinery — a returned `Decimal` would be JSON-encoded as a float and the same
+# those bypass that machinery, so a returned `Decimal` would be JSON-encoded as a float and the same
 # API would then speak two number formats for money. `money_str` puts them back on the string form
 # and `MONEY_SCHEMA` is what drf-spectacular should type them as.
 

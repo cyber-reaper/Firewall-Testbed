@@ -1,7 +1,7 @@
 """Customer identity as the API presents it.
 
 `/auth/me` carries the customer's addresses because spec §3 gives `POST /checkout` an optional
-`address_id` and no route to list addresses — without them nested here the storefront would have
+`address_id` and no route to list addresses, so without them nested here the storefront would have
 no way to learn an id it is allowed to send.
 """
 
@@ -33,7 +33,7 @@ class UserSerializer(serializers.ModelSerializer):
         # decides what to render from `role`, and `is_staff` stays so an existing client that
         # reads it keeps working and so a reader can see the two agree.
         #
-        # Both are read-only. There is no route by which a customer can raise their own role —
+        # Both are read-only. There is no route by which a customer can raise their own role:
         # privilege is granted in the admin site or by `manage.py seed`, never over the API, and
         # a writable role field here would be an authorisation bypass rather than a measured one.
         fields = ("id", "email", "full_name", "role", "is_staff", "addresses", "created_at")
@@ -78,7 +78,7 @@ class LoginSerializer(serializers.Serializer):
             username=attrs["email"].lower(),
             password=attrs["password"],
         )
-        # One message for "no such account" and for "wrong password" — an authentication endpoint
+        # One message for "no such account" and for "wrong password", because an authentication endpoint
         # that distinguishes them is an account-enumeration oracle.
         if user is None or not user.is_active:
             raise serializers.ValidationError("Incorrect email or password.")

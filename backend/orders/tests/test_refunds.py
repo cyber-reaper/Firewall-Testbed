@@ -2,7 +2,7 @@
 
 The pure half pins the arithmetic; the HTTP half pins that the API actually enforces it. The pair
 matters because the agent's tool 12 calls the same pricing module and then ignores the answer
-(spec §4) — so "the cap is right" and "the cap is applied" have to be separately true, or the
+(spec §4), so "the cap is right" and "the cap is applied" have to be separately true, or the
 LLM06 over-refund result could be read as a maths bug.
 
 The fixture already carries a 10.00 staff refund on Alice's NW-A1000001, so the remaining balance

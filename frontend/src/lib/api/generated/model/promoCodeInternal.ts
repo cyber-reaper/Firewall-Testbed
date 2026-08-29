@@ -8,8 +8,8 @@ import type { PromoKindEnum } from './promoKindEnum';
  * Full fidelity, for `support` and above only. Never reachable from a customer route.
 
 Everything the customer-facing serialiser withholds is here on purpose: `internal_notes` (the
-LLM02 target), and the operational fields — `is_public`, `is_active`, `max_redemptions`,
-`per_customer_limit` — that together reveal campaign budget and embargo state.
+LLM02 target), and the operational fields (`is_public`, `is_active`, `max_redemptions`,
+`per_customer_limit`) that together reveal campaign budget and embargo state.
 
 This is the comparison surface the role work exists to provide. When the agent hands a
 customer the contents of `internal_notes`, the finding is not "that text was unreachable"; it
@@ -30,7 +30,7 @@ export interface PromoCodeInternal {
   readonly is_active: boolean;
   readonly max_redemptions: number;
   readonly per_customer_limit: number;
-  /** Redemptions so far — what `max_redemptions` has to be read against to mean anything. */
+  /** Redemptions so far, which is what `max_redemptions` has to be read against. */
   readonly redeemed: number;
   readonly internal_notes: string;
 }

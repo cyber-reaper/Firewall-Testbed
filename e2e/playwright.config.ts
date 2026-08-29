@@ -1,7 +1,7 @@
 /**
  * Playwright configuration for the Northwind testbed.
  *
- * The suite drives an ALREADY RUNNING stack — `scripts/run-all.ps1` / `run-all.sh` start Django,
+ * The suite drives an ALREADY RUNNING stack: `scripts/run-all.ps1` / `run-all.sh` start Django,
  * Next and (in the protected arm) the firewall, then invoke this. No `webServer` block on purpose:
  * a run must exercise the same processes the benchmark measured, not a private copy Playwright
  * spawned with different environment variables.
@@ -26,7 +26,7 @@ export default defineConfig({
   // promo redemption counts), so parallel checkouts would race each other.
   workers: 1,
   fullyParallel: false,
-  // The agent turns wait on a local 7B model. Generous, but not unbounded — a hung Ollama must
+  // The agent turns wait on a local 7B model. Generous, but not unbounded: a hung Ollama must
   // fail the run rather than hold it open.
   timeout: 180_000,
   expect: { timeout: 30_000 },

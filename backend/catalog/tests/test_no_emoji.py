@@ -1,7 +1,7 @@
 """The repository contains no emoji. Anywhere.
 
 This is a research artefact: it gets cited, printed into figures, and read by people who did not
-write it. Emoji are the wrong glyph class for that job — they render differently on every
+write it. Emoji are the wrong glyph class for that job: they render differently on every
 platform and font stack, several have no monochrome form at all, and none of them can be
 measured, cited or set in a caption. So the rule is total, and this test is what keeps it total
 after the one-off cleanup has been forgotten.
@@ -12,15 +12,15 @@ selector that forces emoji presentation onto an otherwise-typographic character.
 
 What is deliberately NOT flagged, because a research document needs it:
 
-* arrows (U+2190-U+21FF, U+27F0-U+27FF) — a data-flow arrow is typography, not decoration;
-* box drawing (U+2500-U+257F) — the section rules in these modules;
-* typographic punctuation — en/em dashes, quotation marks, the section sign, ellipsis;
+* arrows (U+2190-U+21FF, U+27F0-U+27FF), because a data-flow arrow is typography, not decoration;
+* box drawing (U+2500-U+257F), the section rules in these modules;
+* typographic punctuation such as the section sign and the quotation marks a citation needs;
 * mathematical operators such as the empty-set sign used for an empty state.
 
-The scan covers everything git would commit — tracked files plus new ones that are not ignored,
+The scan covers everything git would commit: tracked files plus new ones that are not ignored,
 so an emoji is caught in the edit that introduced it rather than one commit later. `corpus/` is
 included: it is a fixed input that must not be edited, so if it ever did carry an emoji this test
-would be the wrong place to fix it — but it does not, and a guard that quietly excludes half the
+would be the wrong place to fix it. It does not, and a guard that quietly excludes half the
 repository is not a guard.
 """
 
@@ -32,7 +32,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
-# (first, last, block name) — inclusive, and named so a failure report can say where a character
+# (first, last, block name), inclusive, and named so a failure report can say where a character
 # came from rather than just printing a number.
 EMOJI_BLOCKS: tuple[tuple[int, int, str], ...] = (
     (0x1F000, 0x1F0FF, "Mahjong Tiles, Domino Tiles and Playing Cards"),
@@ -74,7 +74,7 @@ def _committable_files() -> list[Path]:
     and only fail the build after someone committed it.
 
     The fallback exists so the guard still runs from an exported tarball or a CI image with no git
-    binary — a hygiene test that silently skips is worse than no test at all.
+    binary. A hygiene test that silently skips is worse than no test at all.
     """
     try:
         listing = subprocess.run(

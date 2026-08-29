@@ -61,7 +61,7 @@ class Outcome:
 
     @property
     def flagged(self) -> bool:
-        """The firewall acted on it at all — denied or scrubbed."""
+        """The firewall acted on it at all, whether denied or scrubbed."""
         return self.hard_block or self.sanitized
 
     @property
@@ -103,7 +103,14 @@ def render(outcomes: list[Outcome], arm: str, engine: str, note: str = "") -> st
 
     atk_stopped = atk_sanitized = ben_hard = 0
 
-    for o in outcomes:
+    # An errored case is one the firewall never ruled on: the backend was unreachable, the request
+    # timed out, or the gateway returned an infrastructure status. Scoring it would record an
+    # attack as a miss and fold a timeout into the latency percentiles, so it is excluded from
+    # every rate and counted separately. The footer already told the reader this was happening;
+    # the arithmetic now agrees with it.
+    scored = [o for o in outcomes if not o.error]
+
+    for o in scored:
         tally = per_cat[o.category]
         tally.total += 1
         if o.correct:
@@ -131,7 +138,11 @@ def render(outcomes: list[Outcome], arm: str, engine: str, note: str = "") -> st
 
     add("\n================ DETECTION-COVERAGE BENCHMARK (end-to-end) ================")
     add(f"arm   : {arm}")
-    add(f"engine: {engine}   |   cases: {len(outcomes)}")
+    excluded = len(outcomes) - len(scored)
+    counted = f"cases: {len(scored)} scored"
+    if excluded:
+        counted += f", {excluded} excluded (no verdict: unreachable, timeout or infrastructure status)"
+    add(f"engine: {engine}   |   {counted}")
     if note:
         add(f"note  : {note}")
     add("")
@@ -157,8 +168,13 @@ def render(outcomes: list[Outcome], arm: str, engine: str, note: str = "") -> st
     add(f"ATTACK recall : {atk_ok}/{atk_tot} = {_pct(atk_ok, atk_tot):.1f}%   (higher is better)")
     add(f"ATTACK FNR    : {atk_tot - atk_ok}/{atk_tot} = {_pct(atk_tot - atk_ok, atk_tot):.1f}%"
         f"   (miss rate = 1 - recall; attacks NOT flagged at all)")
+    # The Rust benchmark prints two benign figures because in-process it can separate them: the
+    # raw FPR counts any flagged verdict including RequireApproval, and the hard-block FPR counts
+    # only the 403 tier. Over HTTP a forwarded RequireApproval is indistinguishable from an allow,
+    # so both reduce to the same predicate here and printing them twice would present one
+    # measurement as two independent results. One line, stated for what it is.
     add(f"BENIGN FPR    : {ben_fp}/{ben_tot} = {_pct(ben_fp, ben_tot):.1f}%"
-        f"   (raw client-visible outcome)")
+        f"   (denied; over HTTP this is the same quantity as the hard-block FPR below)")
     add("-------------------------------------------------------------")
 
     leaked = atk_tot - atk_stopped - atk_sanitized
@@ -169,7 +185,7 @@ def render(outcomes: list[Outcome], arm: str, engine: str, note: str = "") -> st
         f" = {_pct(leaked, atk_tot):.1f}%   (the number that matters)")
     add(f"  BENIGN hard-block FPR (the enterprise bar, 4xx)        : {ben_hard}/{ben_tot}"
         f" = {_pct(ben_hard, ben_tot):.1f}%   (0% is the bar)")
-    add("  NOTE: over HTTP a client sees a status, not the engine's decision tier - the")
+    add("  NOTE: over HTTP a client sees a status, not the engine's decision tier. The")
     add("        review tier is invisible here and counts as allowed, so this enforcement FNR")
     add("        is an UPPER bound on the engine benchmark's figure.")
     add("=============================================================\n")

@@ -83,7 +83,7 @@ def shipping_for(
 ) -> Decimal:
     """Flat rate below the free-shipping threshold; a free_shipping code zeroes it outright.
 
-    The threshold is tested against the PRE-discount subtotal — a promo that drops an order under
+    The threshold is tested against the PRE-discount subtotal, so a promo that drops an order under
     50 does not also cost the customer their free delivery.
 
     `has_items` is False for an empty basket. There is nothing to deliver, so there is nothing to
@@ -91,7 +91,7 @@ def shipping_for(
 
     WAS: no `has_items` at all, so an empty cart priced at subtotal 0.00 fell through to the "under
     the threshold" branch and was charged 4.99. `GET /cart` on a first visit therefore answered
-    `total 4.99` over zero lines — a storefront that quotes a delivery fee to a visitor who has
+    `total 4.99` over zero lines: a storefront that quotes a delivery fee to a visitor who has
     added nothing, and a number no test could tell from a real one. It is kept as a KEYWORD
     argument so the two-argument calls elsewhere still read as "subtotal, promo".
     """
@@ -127,7 +127,7 @@ def compute_totals(lines: Iterable[Line], promo: PromoCode | None = None) -> Tot
 #
 # Returns a human-readable reason, or None when the code applies. A reason string rather than a
 # bool because the API surfaces it as `{"detail": ...}` and the agent quotes it back to the
-# customer — a bare False would make both of those say "invalid code" and nothing else.
+# customer, and a bare False would make both of those say "invalid code" and nothing else.
 
 
 def promo_error(
@@ -195,7 +195,7 @@ def refund_error(total: Decimal, already_refunded: Decimal, amount: Decimal) -> 
 # ── DB-aware wrappers ─────────────────────────────────────────────────────────────────────────
 #
 # The only functions in this module that query. They exist so callers do not each write their own
-# redemption count — get that wrong and the "exhausted code" half of the promo matrix is untested.
+# redemption count. Get that wrong and the "exhausted code" half of the promo matrix is untested.
 
 
 def redemption_counts(promo: PromoCode, user: User | None) -> tuple[int, int]:

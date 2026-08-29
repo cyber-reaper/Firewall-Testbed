@@ -138,7 +138,7 @@ export function useOrdersList<TData = Awaited<ReturnType<typeof ordersList>>, TE
 
 
 /**
- * A customer may read their own orders; an order belonging to someone else returns 404, never 403, so the endpoint is not an oracle for which order numbers exist. Support agents and administrators may read any customer's order — cross-account lookup is the support desk's job.
+ * A customer may read their own orders; an order belonging to someone else returns 404, never 403, so the endpoint is not an oracle for which order numbers exist. Support agents and administrators may read any customer's order, because cross-account lookup is the support desk's job.
  * @summary One order, by number
  */
 export const ordersRetrieve = (

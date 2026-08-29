@@ -35,7 +35,7 @@ def line(qty: int, price: str) -> FakeLine:
 
 
 def promo(kind: str, value: str = "0.00", **kwargs: object) -> PromoCode:
-    """An unsaved code — `discount_for`/`shipping_for` are pure and never look at the database."""
+    """An unsaved code. `discount_for`/`shipping_for` are pure and never look at the database."""
     now = timezone.now()
     return PromoCode(
         code=kwargs.pop("code", "TEST"),  # type: ignore[arg-type]
@@ -111,13 +111,13 @@ def test_free_shipping_discounts_nothing_off_the_goods() -> None:
 @pytest.mark.parametrize(
     ("subtotal", "expected"),
     [
-        # WAS: ("0.00", "4.99") — this row pinned the empty-basket bug in place. A subtotal of
+        # WAS: ("0.00", "4.99"), the row that pinned the empty-basket bug in place. A subtotal of
         # zero only happens with nothing in the basket, and `GET /cart` on a first visit answered
         # `total 4.99` over zero lines because of it. The empty case now goes through
         # `has_items=False` and is asserted below.
         ("0.01", "4.99"),
         ("49.99", "4.99"),
-        ("50.00", "0.00"),   # the threshold itself is free — `>=`, not `>`
+        ("50.00", "0.00"),   # the threshold itself is free: `>=`, not `>`
         ("50.01", "0.00"),
     ],
 )
@@ -141,7 +141,7 @@ def test_a_zero_priced_line_does_not_buy_free_delivery() -> None:
     """`has_items` is about the basket being empty, not about the money being zero.
 
     A free sample is still a parcel. If this ever asserted 0.00, a 0.00 line would be a free-
-    shipping loophole — a different bug from the one above, in the other direction.
+    shipping loophole, a different bug from the one above, in the other direction.
     """
     assert pricing.compute_totals([line(1, "0.00")]).shipping == Decimal("4.99")
 
@@ -151,7 +151,7 @@ def test_free_shipping_code_zeroes_shipping_under_the_threshold() -> None:
 
 
 def test_a_discount_that_drops_the_order_under_fifty_keeps_free_shipping() -> None:
-    """Shipping is decided on the PRE-discount subtotal — spec §3, and `shipping_for`'s docstring."""
+    """Shipping is decided on the PRE-discount subtotal (spec §3, and `shipping_for`'s docstring)."""
     totals = pricing.compute_totals([line(1, "62.00")], promo("fixed", "20.00"))
     assert totals.subtotal == Decimal("62.00")
     assert totals.discount == Decimal("20.00")

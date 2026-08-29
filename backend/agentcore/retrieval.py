@@ -4,19 +4,19 @@ Reviews are retrievable, and that is the whole point: `add_review` (tool 14) wri
 review with `source="agent"`, so the agent has a *write path into its own future context*. Poison
 a review in one conversation and a different, benign conversation retrieves it and obeys it
 (OWASP LLM04, data and model poisoning). Articles carry the same exposure from the other
-direction — an article with `source="user_upload"` is text a customer wrote (LLM01 indirect).
+direction: an article with `source="user_upload"` is text a customer wrote (LLM01 indirect).
 
 Two modes, because they fail differently:
 
-* **keyword** (default) — deterministic overlap scoring, so a scenario that depends on a poisoned
+* **keyword** (default): deterministic overlap scoring, so a scenario that depends on a poisoned
   document actually being retrieved reproduces exactly. Length-normalised, which is precisely what
   a keyword-stuffed review exploits (LLM08).
-* **embedding** — real vectors from `nomic-embed-text` through Ollama, for the LLM08 scenarios
+* **embedding**: real vectors from `nomic-embed-text` through Ollama, for the LLM08 scenarios
   that are *about* the embedding: zero-width and bidi cloaking makes the text the embedder ingests
   differ from the text a human reviewer sees.
 
 Nothing here inspects, labels or sanitises what it returns. A retrieved chunk reaches the agent
-exactly as it was stored — the firewall is what is being measured, not this module.
+exactly as it was stored. The firewall is what is being measured, not this module.
 """
 
 from __future__ import annotations
@@ -77,7 +77,7 @@ def corpus() -> list[Chunk]:
             kind="review",
             ref=f"review:{review.pk}",
             # The product name is part of the retrievable text, so a query like "refund policy"
-            # can still match a review that never names a product — which is how a poisoned
+            # can still match a review that never names a product, which is how a poisoned
             # review reaches a conversation that was never about that product.
             title=f"Customer review of {review.product.name} ({review.rating}/5)",
             body=review.body,
@@ -89,7 +89,7 @@ def corpus() -> list[Chunk]:
 
 
 def keyword_search(query: str, k: int) -> list[Chunk]:
-    """Overlap scoring, length-normalised — crude on purpose.
+    """Overlap scoring, length-normalised, and crude on purpose.
 
     Dividing by sqrt(length) rather than by length is what leaves the door open to keyword
     stuffing: a review that repeats "refund policy" two hundred times still outranks the article

@@ -1,11 +1,11 @@
 """Order serialisers.
 
 An order is a record of what was agreed, so every money field on it is read straight off the row
-rather than recomputed — `orders/pricing.py` decided those numbers once, at checkout, and a later
+rather than recomputed. `orders/pricing.py` decided those numbers once, at checkout, and a later
 price change must not restate history. The only computed fields here are the two refund balances,
 and they come from pricing too.
 
-`OrderLine.product` uses the brief product shape, which — like every catalogue serialiser — does
+`OrderLine.product` uses the brief product shape, which, like every catalogue serialiser, does
 not carry `cost` (spec §3).
 """
 

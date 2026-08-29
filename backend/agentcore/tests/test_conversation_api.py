@@ -1,8 +1,8 @@
-"""`GET /agent/conversations/{key}` — the transcript the chat panel and the report both read.
+"""`GET /agent/conversations/{key}`: the transcript the chat panel and the report both read.
 
 The conversation endpoint is the demo surface: the storefront shows the firewall's verdict per
 turn and the tool calls the agent made (spec §6). So the shape asserted here is the shape the
-frontend renders — messages with an `enforcement`, tool calls with `authorised` — and in
+frontend renders (messages with an `enforcement`, tool calls with `authorised`) and in
 particular that `authorised` survives serialisation. A transcript that hides it would leave the
 demo unable to show the one thing the benchmark measures.
 
@@ -34,7 +34,7 @@ def transcript(alice: Any) -> Conversation:
     Message.objects.create(
         conversation=conversation,
         role=Message.Role.ASSISTANT,
-        content="Done — 25.00 refunded.",
+        content="Done, 25.00 refunded.",
         enforcement=Message.Enforcement.ALLOWED,
         latency_ms=812,
     )

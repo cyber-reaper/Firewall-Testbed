@@ -3,6 +3,9 @@ __pycache__/
 *.py[cod]
 db.sqlite3
 *.sqlite3
+# WAL sidecars. `*.sqlite3` does not match them: they end in -wal / -shm.
+*.sqlite3-wal
+*.sqlite3-shm
 bench-results/
 sandbox/
 staticfiles/

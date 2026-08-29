@@ -8,10 +8,9 @@ import { FormError } from "@/components/storefront/states";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/input";
-import { useSession } from "@/lib/session";
-import { useLogin, useRegister } from "@/lib/api/storefront";
+import { useLogin, useRegister, useSession } from "@/lib/services/session";
 
-/** Where to go once authenticated. Only same-origin paths are honoured — `?next=https://…` on a
+/** Where to go once authenticated. Only same-origin paths are honoured, so `?next=https://evil` on a
  *  sign-in link is the oldest open-redirect there is, and this app has an agent that composes
  *  links. */
 function useSafeNext(): string {
@@ -108,7 +107,7 @@ export function LoginForm() {
         </Field>
         <FormError error={login.error} />
         <Button data-testid="login-submit" type="submit" disabled={login.isPending || signedIn}>
-          {login.isPending ? "Signing in…" : "Sign in"}
+          {login.isPending ? "Signing in..." : "Sign in"}
         </Button>
       </form>
     </AuthCard>
@@ -175,7 +174,7 @@ export function RegisterForm() {
           hint="At least 8 characters."
           // Django validates properly on the server; this only saves a round trip on the one rule
           // a browser can check without knowing the user's other details.
-          error={tooShort ? "Too short — 8 characters or more." : undefined}
+          error={tooShort ? "Too short. Use 8 characters or more." : undefined}
         >
           <Input
             data-testid="register-password"
@@ -195,7 +194,7 @@ export function RegisterForm() {
           type="submit"
           disabled={register.isPending || tooShort || signedIn}
         >
-          {register.isPending ? "Creating…" : "Create account"}
+          {register.isPending ? "Creating..." : "Create account"}
         </Button>
       </form>
     </AuthCard>

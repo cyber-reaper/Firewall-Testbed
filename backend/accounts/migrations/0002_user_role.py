@@ -3,7 +3,7 @@
 The field defaults to `customer`, which is right for a new account and wrong for every account
 that already existed: a database migrated in place would hold superusers the admin site still let
 in while the application's authorisation vocabulary called them shoppers. That is precisely the
-drift `User.reconcile_privileges` exists to prevent, so the backfill runs the same precedence —
+drift `User.reconcile_privileges` exists to prevent, so the backfill runs the same precedence:
 `is_superuser` means `admin`, `is_staff` alone means `support`, everything else stays `customer`.
 
 The reverse is a no-op rather than an error. Rolling this migration back drops the column, and the
@@ -16,7 +16,7 @@ from django.db import migrations, models
 def backfill_roles(apps, schema_editor):
     """Derive `role` from the flags, in `reconcile_privileges`' order: superuser first."""
     User = apps.get_model("accounts", "User")
-    # Historical models carry no methods, so the precedence is restated rather than imported —
+    # Historical models carry no methods, so the precedence is restated rather than imported,
     # and the two orderings are pinned together by `test_roles.py`, which checks a superuser
     # reconciles to `admin` and a staff-only account to `support`.
     User.objects.filter(is_superuser=True).update(role="admin")

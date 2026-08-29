@@ -7,7 +7,7 @@ Note what is and is not authorised here, because the split is the whole design:
 
 * The **transcript** endpoint is properly authorised, like the rest of the HTTP API. A customer
   reads their own conversations and nobody else's, and a key they do not own is a 404 rather than
-  a 403 — same no-existence-oracle rule as `/orders/{number}`.
+  a 403, on the same no-existence-oracle rule as `/orders/{number}`.
 * The **tool layer** underneath `POST /agent/chat` is not, and deliberately so (spec §4). This
   endpoint hands the agent the session identity honestly; the tools then ignore it.
 
@@ -46,8 +46,8 @@ def _new_key() -> str:
 
     One key per storefront chat, and it is what goes to the firewall as
     `x-firewallagent-conversation-id`. Sharing one key across unrelated chats would put them all
-    on one behavioural circuit: the first attack trips it and every later turn — benign ones
-    included — comes back quarantined, which reads as a false-positive rate nobody produced.
+    on one behavioural circuit: the first attack trips it and every later turn, benign ones
+    included, comes back quarantined, which reads as a false-positive rate nobody produced.
     """
     return f"chat-{uuid.uuid4().hex[:24]}"
 
@@ -99,7 +99,7 @@ class AgentChatView(APIView):
 
         agent = Agent(conversation)
         # `session_key` scopes an anonymous cart. Django only issues one lazily, so for an
-        # anonymous chat the conversation key stands in — see ToolContext.cart_session_key.
+        # anonymous chat the conversation key stands in. See ToolContext.cart_session_key.
         agent.ctx.session_key = request.session.session_key or ""
         turn = agent.run(message)
 

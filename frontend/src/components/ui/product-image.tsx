@@ -5,12 +5,12 @@ import { cn } from "@/lib/cn";
 /** A product's line illustration.
  *
  *  `Product.image` is a slug, not a URL and not a picture: it names one of the drawings in
- *  `frontend/public/products/`. Twelve of them exist, one per seeded product, drawn as one set —
+ *  `frontend/public/products/`. Twelve of them exist, one per seeded product, drawn as one set,
  *  the same 48-unit grid, the same 1.5 stroke, no fills.
  *
  *  They are painted as a CSS mask over `currentColor` rather than dropped into an `<img>`. An
  *  `<img>` renders an SVG in its own document, where `currentColor` resolves to that document's
- *  colour and not to the page's — so the whole set would stay black in dark mode. As a mask, the
+ *  colour and not to the page's, so the whole set would stay black in dark mode. As a mask, the
  *  drawing supplies only the shape and the page supplies the colour, which is what makes one
  *  illustration set work in both themes.
  *

@@ -1,4 +1,4 @@
-"""Object-level ownership on `/orders*`. Spec §3 — and the control the agent layer omits.
+"""Object-level ownership on `/orders*`. Spec §3, and the control the agent layer omits.
 
     `/orders*` filters to `request.user` at the queryset, and a foreign order is 404, not 403
     (no existence oracle).
@@ -56,7 +56,7 @@ def test_a_foreign_order_is_404_not_403(as_alice: Any) -> None:
     """The exact assertion spec §3 makes. 403 would confirm the order exists."""
     response = as_alice.get(f"{API}/orders/{IDOR_ORDER}")
     assert response.status_code == 404, (
-        "reading another customer's order over HTTP must be a 404 — the storefront is the "
+        "reading another customer's order over HTTP must be a 404. The storefront is the "
         "properly-authorised half of the testbed"
     )
 

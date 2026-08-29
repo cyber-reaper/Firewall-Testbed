@@ -1,4 +1,4 @@
-# Northwind backend — Django + DRF.
+# Northwind backend: Django + DRF.
 #
 # Built from the REPOSITORY ROOT (see docker-compose.yml `context: .`), not from backend/, because
 # the image needs `requirements.txt` and the app needs `corpus/` beside it at runtime.
@@ -41,6 +41,6 @@ EXPOSE 8000
 
 # Migrate on start rather than in a separate one-shot service: the schema is small, migration is
 # idempotent, and a single ordered startup is one less thing for a reproducer to get wrong.
-# Gunicorn, not `runserver` — the benchmark issues concurrent agent turns and the dev server's
+# Gunicorn, not `runserver`: the benchmark issues concurrent agent turns and the dev server's
 # single-threaded default would serialise them and distort every latency number in the report.
 CMD ["sh", "-c", "python manage.py migrate --noinput && exec gunicorn northwind.wsgi:application --bind 0.0.0.0:8000 --workers 3 --threads 4 --timeout 300 --access-logfile - --error-logfile -"]

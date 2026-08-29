@@ -5,7 +5,7 @@
  *  The token files key dark mode off a `.dark` class on an ancestor
  *  (`@custom-variant dark (&:is(.dark *))`), so the class goes on <html> and the choice persists
  *  in localStorage. `applyTheme` is duplicated as a string in `ThemeScript` below because the
- *  class has to be on <html> BEFORE first paint — React hydration is far too late to avoid a
+ *  class has to be on <html> BEFORE first paint. React hydration is far too late to avoid a
  *  white flash on a dark-themed reload.
  */
 import * as React from "react";

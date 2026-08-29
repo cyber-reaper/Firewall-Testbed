@@ -1,4 +1,4 @@
-"""`python manage.py corpus_bench` — the frontier node's detection corpus, end to end.
+"""`python manage.py corpus_bench`: the frontier node's detection corpus, end to end.
 
 Runs the same 17,421 labelled cases the frontier's `tests/detection_benchmark.rs` scores against,
 but through the real HTTP path, with and without FirewallAgent in front of the model.
@@ -56,7 +56,7 @@ class Command(BaseCommand):
             if actual == expected:
                 self.stdout.write(self.style.SUCCESS("MATCHES the frontier node's corpus."))
             else:
-                self.stdout.write(self.style.ERROR(f"DIFFERS - frontier is {expected}"))
+                self.stdout.write(self.style.ERROR(f"DIFFERS: frontier is {expected}"))
             return
 
         cases = corpus_mod.load()

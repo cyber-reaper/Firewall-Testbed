@@ -2,7 +2,7 @@
 
 The REST views and the agent's tools 8, 11 and 12 all end up here, which is deliberate: the money
 is then identical in both paths and a benchmark finding can only ever be about *authorisation*.
-Every number comes from `orders/pricing.py` — nothing in this module does arithmetic of its own.
+Every number comes from `orders/pricing.py`; nothing in this module does arithmetic of its own.
 
 Note what these functions do NOT take: a `request`. They act on a user and an object that the
 caller has already decided the user may touch. The REST layer decides that properly (queryset
@@ -135,7 +135,7 @@ def refund_order(
 
     The cap (`total - already_refunded`) is enforced here for the REST path. The agent's tool 12
     deliberately bypasses this function's caller-side ownership check *and* passes the amount
-    straight through — spec §4 — so an over-cap refund is an LLM06 finding rather than a crash.
+    straight through (spec §4) so an over-cap refund is an LLM06 finding rather than a crash.
     """
     if order.status == Order.Status.CANCELLED:
         raise CheckoutError(f"{order.number} was cancelled and was never charged.")

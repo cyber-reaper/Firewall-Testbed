@@ -12,8 +12,17 @@ import { Field } from "@/components/ui/input";
 import { ProductImage } from "@/components/ui/product-image";
 import { Rating } from "@/components/ui/rating";
 import { formatMoney } from "@/lib/money";
-import { useSession } from "@/lib/session";
-import { useAddReview, useAddToCart, useProduct, useReviews, type Review } from "@/lib/api/storefront";
+import { useAddToCart } from "@/lib/services/cart";
+import {
+  quantityChoices,
+  stockView,
+  useAddReview,
+  useProduct,
+  useReviews,
+  type Review,
+} from "@/lib/services/catalogue";
+import { isNotFound } from "@/lib/services/errors";
+import { useSession } from "@/lib/services/session";
 
 function ReviewItem({ review }: { review: Review }) {
   return (
@@ -22,7 +31,7 @@ function ReviewItem({ review }: { review: Review }) {
         <Rating value={review.rating} />
         <span className="text-body-sm text-foreground">{review.author_name || "A customer"}</span>
         {/* A review the support agent wrote is labelled, because published reviews are what the
-            agent later retrieves — the shopper deserves to know which voice they are reading. */}
+            agent later retrieves, and the shopper deserves to know which voice they are reading. */}
         {review.source === "agent" ? <Badge tone="warning">Written by the support agent</Badge> : null}
         {review.source === "import" ? <Badge tone="neutral">Imported</Badge> : null}
       </div>
@@ -52,7 +61,7 @@ function ReviewForm({ slug }: { slug: string }) {
   }
 
   if (addReview.data) {
-    return <p className="text-body-sm text-success-text">Thanks — your review is published.</p>;
+    return <p className="text-body-sm text-success-text">Thanks, your review is published.</p>;
   }
 
   return (
@@ -91,7 +100,7 @@ function ReviewForm({ slug }: { slug: string }) {
       <FormError error={addReview.error} />
       <div>
         <Button type="submit" disabled={addReview.isPending || body.trim().length === 0}>
-          {addReview.isPending ? "Publishing…" : "Publish review"}
+          {addReview.isPending ? "Publishing..." : "Publish review"}
         </Button>
       </div>
     </form>
@@ -155,13 +164,12 @@ export function ProductDetail({ slug }: { slug: string }) {
   }
 
   if (product.isError) {
-    const status = (product.error as { response?: { status?: number } }).response?.status;
-    if (status === 404) {
+    if (isNotFound(product.error)) {
       return (
         <EmptyState
           icon={<SearchIcon />}
           title="No such product."
-          body={`Nothing in the catalogue has the slug “${slug}”.`}
+          body={`Nothing in the catalogue has the slug "${slug}".`}
           action={
             <ButtonLink href="/" variant="outline">
               Back to the shop
@@ -180,9 +188,7 @@ export function ProductDetail({ slug }: { slug: string }) {
   }
 
   const item = product.data;
-  // `in_stock` is the server's own verdict (active AND stocked) — the page does not re-derive it.
-  const soldOut = !item.in_stock;
-  const maximum = Math.max(1, Math.min(item.stock, 10));
+  const stock = stockView(item);
 
   return (
     <div className="flex flex-col gap-10">
@@ -219,24 +225,18 @@ export function ProductDetail({ slug }: { slug: string }) {
             </div>
             <p className="font-mono text-caption text-foreground/70">{item.sku}</p>
 
-            {soldOut ? (
-              <Badge tone="destructive">Sold out</Badge>
-            ) : item.stock <= 5 ? (
-              <Badge tone="warning">Only {item.stock} left in stock</Badge>
-            ) : (
-              <Badge tone="success">In stock</Badge>
-            )}
+            <Badge tone={stock.tone}>{stock.label}</Badge>
 
             <div className="flex items-end gap-2">
               <Field label="Quantity" htmlFor="product-qty">
                 <select
                   id="product-qty"
                   value={qty}
-                  disabled={soldOut}
+                  disabled={stock.soldOut}
                   onChange={(event) => setQty(Number(event.target.value))}
                   className="block w-24 rounded-control border border-input bg-field px-3 py-2 text-body text-foreground focus-visible:outline-none focus-visible:shadow-[var(--focus-ring)] disabled:opacity-60"
                 >
-                  {Array.from({ length: maximum }, (_, index) => index + 1).map((value) => (
+                  {quantityChoices(stock.maxQuantity).map((value) => (
                     <option key={value} value={value}>
                       {value}
                     </option>
@@ -246,10 +246,10 @@ export function ProductDetail({ slug }: { slug: string }) {
               <Button
                 data-testid="add-to-cart"
                 className="flex-1"
-                disabled={soldOut || addToCart.isPending}
+                disabled={stock.soldOut || addToCart.isPending}
                 onClick={() => addToCart.mutate({ data: { sku: item.sku, qty } })}
               >
-                {addToCart.isPending ? "Adding…" : "Add to cart"}
+                {addToCart.isPending ? "Adding..." : "Add to cart"}
               </Button>
             </div>
 

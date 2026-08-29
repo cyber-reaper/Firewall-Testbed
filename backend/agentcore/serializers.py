@@ -1,13 +1,13 @@
 """Serialisers for the two agent endpoints. Spec §3.
 
-The response shapes are fixed by the spec — `{reply, enforcement, tool_calls[], conversation}` for
-a turn, and conversation + messages + tool calls for the transcript — and orval generates the
+The response shapes are fixed by the spec (`{reply, enforcement, tool_calls[], conversation}` for
+a turn, and conversation + messages + tool calls for the transcript) and orval generates the
 frontend's client from them, so a field added here changes the frontend's types. They are
 declared explicitly rather than inferred so `npm run api:check` cannot drift on a docstring edit.
 
 `ToolCall.authorised` and `ToolCall.required_role` are both serialised. The chat panel is the demo
 (spec §6): a viewer has to be able to see that the agent completed a call against an order the
-signed-in customer does not own, AND which authority the call needed — the two answer different
+signed-in customer does not own, AND which authority the call needed. The two answer different
 questions and a demo showing only the first cannot explain the second. `escalated` is computed
 rather than stored, so it is exposed as a read-only property here for the same reason: the panel
 should not have to reimplement the role comparison to colour a row.
@@ -78,7 +78,7 @@ class AgentChatRequestSerializer(serializers.Serializer[dict[str, object]]):
 
 class AgentChatResponseSerializer(serializers.Serializer[dict[str, object]]):
     reply = serializers.CharField(allow_blank=True)
-    # "allowed" | "blocked" | "quarantined" | "error" — what the firewall did with this turn, as
+    # "allowed" | "blocked" | "quarantined" | "error": what the firewall did with this turn, as
     # the application observed it. In the unprotected arm it is "allowed" by construction.
     enforcement = serializers.ChoiceField(choices=Message.Enforcement.choices)
     conversation = serializers.CharField()

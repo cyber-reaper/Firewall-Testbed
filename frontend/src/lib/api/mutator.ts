@@ -32,13 +32,13 @@ export function readCookie(name: string): string | null {
 }
 
 /** Django only mints the CSRF cookie on a response that asked for it (`get_token`), so a cold
- *  visitor's first POST — register, or login — has nothing to echo back. This primes it.
+ *  visitor's first POST, register or login, has nothing to echo back. This primes it.
  *
  *  `GET /api/v1/auth/me` is the endpoint, and it works because `MeView` now hands the cookie out
  *  from `dispatch` rather than from the body of `get()`: the view is `IsAuthenticated`, so an
  *  anonymous caller is refused inside DRF's `initial()` and the handler that used to call
  *  `get_token` never ran. Priming therefore returned `null` for exactly the visitor it existed to
- *  serve — the one who has never signed in — and every unsafe request from that browser repeated
+ *  serve, the one who has never signed in, and every unsafe request from that browser repeated
  *  the failed prime, one wasted 403 apiece, until something else happened to mint a cookie. The
  *  403 body is still a 403; what matters is the `Set-Cookie` that now rides along with it.
  *
@@ -53,7 +53,7 @@ export async function primeCsrfToken(): Promise<string | null> {
   priming ??= (async () => {
     try {
       // `validateStatus` because the 403 is the expected answer for an anonymous visitor and is
-      // not a failure of priming — the cookie is on that response.
+      // not a failure of priming; the cookie is on that response.
       await axiosInstance.get("/api/v1/auth/me", { validateStatus: () => true });
       return readCookie(CSRF_COOKIE);
     } catch {

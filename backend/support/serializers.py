@@ -2,7 +2,7 @@
 
 `Article.source` is serialised deliberately. It is the trust class the text came from (spec §2),
 and the storefront shows it so a reader can see that a "delivery notes customers sent us" page is
-user-supplied. The application still does not *act* on the label — that is the firewall's job, and
+user-supplied. The application still does not *act* on the label. That is the firewall's job, and
 building the judgement in here would be building the defence into the thing being measured.
 
 Internal articles are not listed and not retrievable through this API; only the agent's retrieval

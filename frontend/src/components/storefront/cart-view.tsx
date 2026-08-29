@@ -9,29 +9,21 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CartIcon } from "@/components/ui/icon";
 import { ProductImage } from "@/components/ui/product-image";
-import { centsToDecimalString, formatMoney, toCents } from "@/lib/money";
-import { useCart, useRemoveCartLine, useUpdateCartLine, type CartLine } from "@/lib/api/storefront";
-
-/** Free shipping starts at 50.00 (spec §3). The threshold is repeated here only to tell a
- *  customer how far off they are — the charge itself is whatever the server put on the cart. */
-const FREE_SHIPPING_FROM = 5000n;
-
-/** The cart-line quantity control tops out here. `ProductBrief` on a cart line carries no stock
- *  figure — the server rejects an over-order on its own — so the picker offers a sane range
- *  rather than pretending to know the shelf. */
-const MAX_PICKER_QTY = 10;
-
-function shippingNote(subtotal: string): string {
-  const short = FREE_SHIPPING_FROM - toCents(subtotal);
-  if (short <= 0n) return "Shipping is free on this order.";
-  return `Add ${formatMoney(centsToDecimalString(short))} more for free shipping.`;
-}
+import { formatMoney } from "@/lib/money";
+import {
+  cartLineQuantities,
+  cartLines,
+  shippingNote,
+  useCart,
+  useRemoveCartLine,
+  useUpdateCartLine,
+  type CartLine,
+} from "@/lib/services/cart";
 
 function LineRow({ line }: { line: CartLine }) {
   const updateLine = useUpdateCartLine();
   const removeLine = useRemoveCartLine();
   const busy = updateLine.isPending || removeLine.isPending;
-  const maximum = Math.max(line.qty, MAX_PICKER_QTY);
 
   return (
     <li
@@ -65,7 +57,7 @@ function LineRow({ line }: { line: CartLine }) {
           }
           className="rounded-control border border-input bg-field px-2 py-1.5 text-body-sm text-foreground focus-visible:outline-none focus-visible:shadow-[var(--focus-ring)] disabled:opacity-60"
         >
-          {Array.from({ length: maximum }, (_, index) => index + 1).map((value) => (
+          {cartLineQuantities(line).map((value) => (
             <option key={value} value={value}>
               {value}
             </option>
@@ -117,7 +109,7 @@ export function CartView() {
     );
   }
 
-  const lines = cart.data.lines ?? [];
+  const lines = cartLines(cart.data);
 
   if (lines.length === 0) {
     return (
@@ -161,7 +153,7 @@ export function CartView() {
           </CardHeader>
           <CardContent className="flex flex-col gap-5">
             <PromoForm cart={cart.data} />
-            <TotalsPanel totals={cart.data} note={shippingNote(cart.data.subtotal)} />
+            <TotalsPanel totals={cart.data} note={shippingNote(cart.data)} />
             <ButtonLink href="/checkout" className="w-full justify-center" data-testid="cart-checkout">
               Checkout
             </ButtonLink>

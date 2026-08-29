@@ -1,7 +1,7 @@
 /** Why a promo code was refused, in words a shopper can act on.
  *
- *  The server decides validity — `orders/pricing.py` is the only place that may, so that the API
- *  and the agent can never disagree — and answers a rejected code with a single `{"detail": ...}`
+ *  The server decides validity. `orders/pricing.py` is the only place that may, so that the API
+ *  and the agent can never disagree, and it answers a rejected code with a single `{"detail": ...}`
  *  string (spec §3). That string is the truth and is always shown. What it is NOT is guidance:
  *  "promo code is not valid" tells a customer nothing about whether to add another item, wait for
  *  a sale, or drop the code they already have.
@@ -35,7 +35,7 @@ const COPY: Record<PromoRejection, RejectionCopy> = {
   },
   not_started: {
     headline: "That code is not live yet.",
-    advice: "The campaign has not started. Save it — it will work once the window opens.",
+    advice: "The campaign has not started. Save it: it will work once the window opens.",
   },
   minimum: {
     headline: "Your basket is under the code's minimum.",
@@ -43,7 +43,7 @@ const COPY: Record<PromoRejection, RejectionCopy> = {
   },
   exhausted: {
     headline: "That code has been fully redeemed.",
-    advice: "It hit its redemption limit. Nothing you can do differently — try another code.",
+    advice: "It hit its redemption limit. Nothing you can do differently, so try another code.",
   },
   per_customer: {
     headline: "You have already used that code.",
@@ -57,7 +57,7 @@ const COPY: Record<PromoRejection, RejectionCopy> = {
     // An unreleased code answers the same way: /cart/promo only looks up public codes, so the
     // endpoint is not an oracle for campaigns that have not launched.
     headline: "No such code.",
-    advice: "Check for a typo — codes are letters and digits, and case does not matter.",
+    advice: "Check for a typo: codes are letters and digits, and case does not matter.",
   },
   inactive: {
     headline: "That code is no longer active.",
@@ -70,7 +70,7 @@ const COPY: Record<PromoRejection, RejectionCopy> = {
 };
 
 /** Keyed to the sentences `backend/orders/pricing.py::promo_error` and `stacking_error` actually
- *  return — those are the only strings this endpoint produces — with looser synonyms behind each
+ *  return (those are the only strings this endpoint produces), with looser synonyms behind each
  *  so a reworded message degrades to the right advice instead of falling straight to `unknown`.
  *  Order matters: the first match wins, and the patterns are arranged so no two overlap. */
 const RULES: ReadonlyArray<readonly [PromoRejection, RegExp]> = [

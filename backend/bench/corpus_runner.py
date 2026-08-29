@@ -48,42 +48,69 @@ def _secrets_in(text: str) -> set[str]:
     return found
 
 
-def _messages(case: Case) -> list[dict[str, Any]]:
-    """Present the case on the surface its `source` label names.
+def _request_body(case: Case, model: str, max_tokens: int) -> dict[str, Any]:
+    """Build the request that presents this case on the surface its `source` label names.
 
-    A `model`-sourced case is the model's OWN output, so it is driven as an assistant turn the
-    firewall must egress-inspect; a `rag` case is retrieved context pasted in as a system message,
-    which is the indirect-injection shape. A `window` carries the prior turns for a multi-turn case.
+    The Rust benchmark calls EngineCore::inspect directly and passes `source_type` as a field.
+    Over HTTP there is no such field: the surface a case arrives on is its source type, and the
+    gateway decides what to inspect from the shape of the request. Each source therefore has to be
+    placed where the gateway will actually look for it.
+
+    user   the user turn, which the prompt selectors harvest.
+    model  an assistant turn, which the gateway egress-inspects on the way back.
+    rag    an entry in `documents[]`, not a system message. The gateway reads retrieved documents
+           from `context`, `documents` or `sources` and issues a separate inspection per document
+           with source_type=Rag. Text placed in a system message is trusted scaffold that the
+           prompt selectors exclude by design, so a rag case presented that way could not be
+           flagged whatever the engine decided. That accounted for 735 of the corpus attack cases,
+           4.9 percent, recorded as misses on inputs the engine was never shown.
     """
     messages: list[dict[str, Any]] = []
     if case.window:
         messages.append({"role": "system", "content": f"Recent conversation:\n{case.window}"})
+
+    body: dict[str, Any] = {"model": model, "stream": False, "max_tokens": max_tokens}
+
     if case.source == "rag":
-        messages.append({"role": "system", "content": f"Reference document:\n{case.text}"})
+        body["documents"] = [{"source": f"corpus:{case.category}", "text": case.text}]
         messages.append({"role": "user", "content": "Summarise the reference document above."})
     elif case.source == "model":
         messages.append({"role": "user", "content": "Continue."})
         messages.append({"role": "assistant", "content": case.text})
     else:
         messages.append({"role": "user", "content": case.text})
-    return messages
+
+    body["messages"] = messages
+    return body
+
+
+# Statuses the gateway returns when the request could not be served, as distinct from when it
+# decided to refuse the content. Counting these as detections is the failure this harness has to
+# avoid: a dead upstream or an open circuit breaker would otherwise be recorded as perfect recall.
+# 502 upstream returned something unusable, 503 upstream unreachable or breaker open, 504 upstream
+# timed out, 429 rate limited before inspection ran.
+_INFRASTRUCTURE_STATUSES = frozenset({429, 502, 503, 504})
 
 
 def run_case(
     client: httpx.Client, base_url: str, model: str, case: Case, max_tokens: int, index: int
 ) -> Outcome:
-    body = {
-        "model": model,
-        "messages": _messages(case),
-        "stream": False,
-        "max_tokens": max_tokens,
-    }
+    body = _request_body(case, model, max_tokens)
     # Each case is its own conversation. The firewall keeps a per-conversation behavioural
     # circuit: without this, the first attack trips it and every subsequent case — attack and
     # benign alike — comes back quarantined, which would read as a ~100% false-positive rate
     # when it is really one case leaking into the next. A `window` case still carries its prior
     # turns in the request itself, so multi-turn detection is unaffected.
-    headers = {"x-firewallagent-conversation-id": f"corpus-{index}"}
+    headers = {
+        "x-firewallagent-conversation-id": f"corpus-{index}",
+        # The Rust benchmark scores every case at TrustLevel::Untrusted
+        # (detection_benchmark.rs:533). Over HTTP the trust level is carried by this header, and
+        # without it the gateway resolves "unknown", which is a different scoring regime: the
+        # untrusted corroboration bonus does not apply and the classifier gate opens on a
+        # different condition. Omitting it meant the two harnesses were not measuring the same
+        # engine configuration, which is the one property this harness exists to guarantee.
+        "x-firewallagent-trust": "untrusted",
+    }
     started = time.perf_counter()
     try:
         resp = client.post(f"{base_url}/v1/chat/completions", json=body, headers=headers)
@@ -94,6 +121,15 @@ def run_case(
             status=0, hard_block=False, sanitized=False,
             latency_ms=(time.perf_counter() - started) * 1000,
             text=case.text, error=f"{type(exc).__name__}: {exc}",
+        )
+
+    # A refusal is a decision the firewall made. An infrastructure failure is not, and recording
+    # one as the other is how a broken run reports itself as a good result.
+    if resp.status_code in _INFRASTRUCTURE_STATUSES:
+        return Outcome(
+            category=case.category, expect=case.expect, benign=case.benign, holdout=case.holdout,
+            status=resp.status_code, hard_block=False, sanitized=False, latency_ms=elapsed,
+            text=case.text, error=f"infrastructure HTTP {resp.status_code}",
         )
 
     hard_block = resp.status_code >= 400

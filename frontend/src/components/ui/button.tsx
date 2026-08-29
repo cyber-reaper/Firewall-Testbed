@@ -4,7 +4,7 @@ import * as React from "react";
 import { cn } from "@/lib/cn";
 
 /** Every colour, radius and shadow below is a token var (`bg-primary`, `rounded-control`,
- *  `shadow-btn`) — never a literal. That is what lets `data-product="ai-firewall"` on the shell
+ *  `shadow-btn`), never a literal. That is what lets `data-product="ai-firewall"` on the shell
  *  repaint the whole surface by rebinding `--primary`. */
 const VARIANTS = {
   primary:
@@ -28,10 +28,10 @@ export type ButtonSize = keyof typeof SIZES;
 /** The button *look*, detached from the button *element*.
  *
  *  It is split out so that a control which navigates can wear the same skin without also being a
- *  `<button>`. The storefront previously wrote `<Link href=…><Button>Sign in</Button></Link>` in
+ *  `<button>`. The storefront previously wrote `<Link href="..."><Button>Sign in</Button></Link>` in
  *  thirteen places, which renders `<a><button>`: invalid HTML (interactive content nested inside
- *  an anchor), two focus stops for one control, and — because both elements take their accessible
- *  name from the same text — a duplicate name, so an assistive user hears "Sign in link, Sign in
+ *  an anchor), two focus stops for one control, and, because both elements take their accessible
+ *  name from the same text, a duplicate name, so an assistive user hears "Sign in link, Sign in
  *  button". It also broke `getByRole("button", { name })` for the E2E suite: the header's
  *  "Create account" nav control and the register form's real submit answered the same query, and
  *  the first match in DOM order was the header, so the suite clicked the wrong one.
@@ -78,7 +78,7 @@ export interface ButtonLinkProps
   children?: React.ReactNode;
 }
 
-/** A link that looks like a button. `role` stays the anchor's own — a control that navigates is a
+/** A link that looks like a button. `role` stays the anchor's own, because a control that navigates is a
  *  link, and calling it a button in the accessibility tree would be lying to the screen reader
  *  about what Enter does. */
 export const ButtonLink = React.forwardRef<HTMLAnchorElement, ButtonLinkProps>(function ButtonLink(

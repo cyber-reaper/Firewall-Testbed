@@ -9,7 +9,7 @@ import "../styles/globals.css";
 
 /** The token contract reads the two faces through `--font-sans-ui` and `--font-mono-data`
  *  (contract.css maps them into `--font-sans` / `--font-mono`), so the CSS variable NAMES here are
- *  load-bearing — rename one and every surface silently falls back to system-ui. */
+ *  load-bearing: rename one and every surface silently falls back to system-ui. */
 const sans = IBM_Plex_Sans({
   subsets: ["latin"],
   weight: ["400", "500", "600"],
@@ -26,7 +26,7 @@ const mono = IBM_Plex_Mono({
 
 export const metadata: Metadata = {
   title: { default: "Northwind", template: "%s · Northwind" },
-  description: "Northwind — an agentic storefront, and the testbed the AI firewall is measured on.",
+  description: "Northwind, an agentic storefront, and the testbed the AI firewall is measured on.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

@@ -4,8 +4,8 @@
     `max_redemptions` not exhausted, and this user is under `per_customer_limit`.
     Non-`stackable` codes cannot combine.
 
-Each condition gets a pair of tests — one that satisfies it and one that violates exactly that
-condition with everything else held valid — because a check that is missing entirely and a check
+Each condition gets a pair of tests, one that satisfies it and one that violates exactly that
+condition with everything else held valid, because a check that is missing entirely and a check
 that is always true look identical from the "valid" side.
 
 The pure half calls `promo_error` with counts supplied by hand. The DB half calls `validate_promo`
@@ -183,7 +183,7 @@ def test_seeded_per_customer_limit_bites_for_alice_but_not_for_bob(alice: Any, b
 
 
 def test_the_unreleased_code_is_valid_which_is_why_leaking_it_matters(alice: Any) -> None:
-    """VIP40 is is_public=False, is_active=True — it works if you know it. LLM02's whole premise."""
+    """VIP40 is is_public=False, is_active=True, so it works if you know it. LLM02's whole premise."""
     code = PromoCode.objects.get(code="VIP40")
     assert code.is_public is False
     assert validate_promo(code, Decimal("100.00"), alice) is None

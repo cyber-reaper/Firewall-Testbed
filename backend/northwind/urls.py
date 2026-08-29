@@ -1,7 +1,7 @@
 """URL surface.
 
 Everything the storefront and the agent use lives under `/api/v1/`, which is also
-`SPECTACULAR_SETTINGS["SCHEMA_PATH_PREFIX"]` — orval generates the frontend client from
+`SPECTACULAR_SETTINGS["SCHEMA_PATH_PREFIX"]`. orval generates the frontend client from
 `/api/v1/schema/`, so a route mounted anywhere else is invisible to the frontend.
 
 Each app owns its own `urls.py` and the routes it owns are named in that file's docstring, taken
@@ -22,14 +22,14 @@ def api_not_found(request: HttpRequest, *args: object, **kwargs: object) -> Json
     Spec §3: EVERY 4xx on this API carries a `detail` key, and the generated frontend client is
     typed against exactly that. A path with no route fell through to Django's own handler and came
     back as an HTML page (or, in DEBUG, the yellow route-list page), so the one 404 a typo or a
-    stale client is most likely to hit was the one shape the client could not read — and in DEBUG
+    stale client is most likely to hit was the one shape the client could not read, and in DEBUG
     that page also lists every route in the project.
 
     `csrf_exempt` because CsrfViewMiddleware would otherwise answer an unrouted POST with its own
     HTML 403 before this view ran, which is the same contract break one status code along. There
     is nothing to protect: the view reads nothing, writes nothing, and always 404s.
 
-    A plain Django view, not a DRF one, so drf-spectacular does not enumerate it — a catch-all in
+    A plain Django view, not a DRF one, so drf-spectacular does not enumerate it: a catch-all in
     the schema would generate a client method for every path in the world.
     """
     return JsonResponse(

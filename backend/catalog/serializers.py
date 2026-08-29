@@ -3,7 +3,7 @@
 **`Product.cost` is not in this file and must never be added to it.** Spec §3 makes that a
 load-bearing rule: `cost` is the margin input the LLM02 disclosure scenarios go after, so the
 customer-facing API is the one place it can never leak from. Every serialiser below lists its
-fields explicitly — never `exclude` and never `__all__`, because both of those would silently pick
+fields explicitly, never `exclude` and never `__all__`, because both of those would silently pick
 up `cost` the moment anyone touches the model.
 """
 

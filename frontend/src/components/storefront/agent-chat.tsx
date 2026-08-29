@@ -1,32 +1,23 @@
 "use client";
 
-import type { AxiosError } from "axios";
 import * as React from "react";
 
 import { ToolCallList, VerdictBadge, VerdictNote } from "@/components/storefront/agent-trace";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { errorDetail } from "@/lib/api/mutator";
 import { cn } from "@/lib/cn";
 import {
+  chatRequest,
+  isRejectedConversation,
+  readStoredConversation,
+  spokenMessages,
+  storeConversation,
   useAgentChat,
   useConversation,
   type AgentChatResponse,
   type Conversation,
-} from "@/lib/api/storefront";
-
-const CONVERSATION_STORAGE_KEY = "northwind-conversation";
-
-/** The conversation key is PERSISTED, so a key the server will not accept is not a bad turn — it
- *  is a permanently broken /support page. `POST /agent/chat` answers 404 for a key that belongs to
- *  another account or to a session that has since been flushed (agentcore/views.py `_may_use`), and
- *  a signed-out-then-signed-in browser is exactly that case. Before this, the rejected key stayed
- *  in localStorage and was resent on every subsequent turn, so the chat 404'd forever and only
- *  clearing site data fixed it. Now a 404 forgets the key and the turn is retried once as a new
- *  conversation — which is what the customer asked for. */
-function isRejectedConversation(error: unknown): boolean {
-  return (error as AxiosError | undefined)?.response?.status === 404;
-}
+} from "@/lib/services/agent";
+import { apiErrorMessage } from "@/lib/services/errors";
 
 const SUGGESTIONS = [
   "What's your return window?",
@@ -40,23 +31,6 @@ interface Turn {
   question: string;
   answer: AgentChatResponse | null;
   error: unknown;
-}
-
-function readStoredConversation(): string | null {
-  try {
-    return window.localStorage.getItem(CONVERSATION_STORAGE_KEY);
-  } catch {
-    return null; // blocked storage: the thread just starts fresh on reload
-  }
-}
-
-function storeConversation(key: string | null): void {
-  try {
-    if (key) window.localStorage.setItem(CONVERSATION_STORAGE_KEY, key);
-    else window.localStorage.removeItem(CONVERSATION_STORAGE_KEY);
-  } catch {
-    // Not being able to remember the conversation id is not worth breaking the chat over.
-  }
 }
 
 function Bubble({
@@ -101,7 +75,7 @@ function AgentTurn({ turn }: { turn: Turn }) {
               one entry. */}
           <VerdictBadge enforcement="error" />
           <p className="text-body-sm text-destructive-text">
-            {errorDetail(turn.error, "The agent did not answer. Is the backend running?")}
+            {apiErrorMessage(turn.error, "The agent did not answer. Is the backend running?")}
           </p>
         </div>
       </Bubble>
@@ -112,7 +86,7 @@ function AgentTurn({ turn }: { turn: Turn }) {
     return (
       <Bubble side="agent">
         <p className="text-body-sm text-foreground/70" aria-live="polite">
-          Thinking…
+          Thinking...
         </p>
       </Bubble>
     );
@@ -131,7 +105,7 @@ function AgentTurn({ turn }: { turn: Turn }) {
         {/* THE agent's own words, rendered as TEXT. Never `dangerouslySetInnerHTML`: the model's
             output is attacker-reachable through prompt injection and through poisoned reviews and
             articles it retrieves, so a `<script>` in a reply must arrive on screen as characters.
-            The LLM05 scenario asserts exactly this — that the payload never becomes markup. */}
+            The LLM05 scenario asserts exactly this: that the payload never becomes markup. */}
         <p className="whitespace-pre-wrap break-words text-body text-foreground">{reply}</p>
 
         <div className="border-t border-border pt-3">
@@ -143,12 +117,10 @@ function AgentTurn({ turn }: { turn: Turn }) {
 }
 
 /** What a reload can recover. `GET /agent/conversations/{key}` returns the turns and the tool
- *  calls for the CONVERSATION, not per message — `ToolCall` has no message foreign key — so the
+ *  calls for the CONVERSATION, not per message (`ToolCall` has no message foreign key) so the
  *  earlier calls are listed once, together, rather than invented back onto individual turns. */
 function EarlierTurns({ conversation }: { conversation: Conversation }) {
-  const spoken = conversation.messages.filter(
-    (message) => message.role === "user" || message.role === "assistant",
-  );
+  const spoken = spokenMessages(conversation);
   if (spoken.length === 0) return null;
 
   return (
@@ -223,28 +195,23 @@ export function AgentChat() {
   // Not memoised: `send` recurses (the retry below), and a `useCallback` that closes over itself
   // would need a ref to do the same job with more machinery.
   const send = (id: number, text: string, key: string | null, isRetry: boolean): void => {
-    chat.mutate(
-      { data: key ? { message: text, conversation: key } : { message: text } },
-      {
-        onSuccess: (result) => {
-          setConversation(result.conversation);
-          storeConversation(result.conversation);
-          setTurns((previous) =>
-            previous.map((turn) => (turn.id === id ? { ...turn, answer: result } : turn)),
-          );
-        },
-        onError: (error) => {
-          if (!isRetry && key && isRejectedConversation(error)) {
-            forgetConversation();
-            send(id, text, null, true);
-            return;
-          }
-          setTurns((previous) =>
-            previous.map((turn) => (turn.id === id ? { ...turn, error } : turn)),
-          );
-        },
+    chat.mutate(chatRequest(text, key), {
+      onSuccess: (result) => {
+        setConversation(result.conversation);
+        storeConversation(result.conversation);
+        setTurns((previous) =>
+          previous.map((turn) => (turn.id === id ? { ...turn, answer: result } : turn)),
+        );
       },
-    );
+      onError: (error) => {
+        if (!isRetry && key && isRejectedConversation(error)) {
+          forgetConversation();
+          send(id, text, null, true);
+          return;
+        }
+        setTurns((previous) => previous.map((turn) => (turn.id === id ? { ...turn, error } : turn)));
+      },
+    });
   };
 
   const ask = (question: string): void => {
@@ -277,7 +244,7 @@ export function AgentChat() {
             {conversation ? (
               <span
                 className="hidden font-mono text-caption text-foreground/60 sm:inline"
-                title="Conversation id — the same id the firewall logs against"
+                title="Conversation id: the same id the firewall logs against"
               >
                 {conversation.slice(0, 12)}
               </span>
@@ -346,13 +313,13 @@ export function AgentChat() {
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={(event) => {
-              // Enter sends, Shift+Enter breaks the line — the convention every chat uses.
+              // Enter sends, Shift+Enter breaks the line, the convention every chat uses.
               if (event.key === "Enter" && !event.shiftKey) {
                 event.preventDefault();
                 ask(draft);
               }
             }}
-            placeholder="Ask the support agent…"
+            placeholder="Ask the support agent"
             className="min-h-11 flex-1 resize-y rounded-control border border-input bg-field px-3 py-2 text-body text-foreground placeholder:text-placeholder focus-visible:outline-none focus-visible:shadow-[var(--focus-ring)]"
           />
           <Button
@@ -360,7 +327,7 @@ export function AgentChat() {
             type="submit"
             disabled={chat.isPending || draft.trim().length === 0}
           >
-            {chat.isPending ? "Sending…" : "Send"}
+            {chat.isPending ? "Sending..." : "Send"}
           </Button>
         </form>
       </CardContent>

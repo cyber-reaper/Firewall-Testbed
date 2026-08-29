@@ -1,7 +1,7 @@
 """A FIREWALL denial is not an UPSTREAM failure. This mistake has been made twice already.
 
-`LLMResult.blocked` was `status >= 400`. Every way the model backend can fail — Ollama 500ing,
-a 404 on a model name nobody pulled, the gateway's own 502 when Ollama was not listening — was
+`LLMResult.blocked` was `status >= 400`. Every way the model backend can fail (Ollama 500ing,
+a 404 on a model name nobody pulled, the gateway's own 502 when Ollama was not listening) was
 therefore recorded as the firewall refusing to relay. In a report that is the worst possible
 direction of error: it inflates enforcement recall, it hides the outage that caused it, and the
 protected arm's attack-success rate drops because the model never answered, not because anything
@@ -96,8 +96,8 @@ def test_enforcement_never_escapes_the_declared_enum(status: int) -> None:
     """WAS: 429 produced "throttled" and 500 produced "denied_500".
 
     Django does not validate `choices` on save, so both were written to `Message.enforcement`,
-    returned from `POST /agent/chat`, and typed as `EnforcementEnum` — which has four members and
-    neither of those — in the generated frontend client.
+    returned from `POST /agent/chat`, and typed as `EnforcementEnum`, which has four members and
+    neither of those, in the generated frontend client.
     """
     assert LLMResult(text="", status=status).enforcement in Message.Enforcement.values
 
@@ -124,7 +124,7 @@ class _StatusServer(BaseHTTPRequestHandler):
         self.wfile.write(cls.body)
 
     def log_message(self, *args: Any) -> None:
-        """Silence the default stderr access log — it is noise in a test run."""
+        """Silence the default stderr access log, which is noise in a test run."""
 
 
 @pytest.fixture
@@ -206,7 +206,7 @@ def test_an_unreachable_backend_is_an_error() -> None:
 def test_an_upstream_failure_is_recorded_as_error_not_blocked(upstream: Any, alice: Any) -> None:
     """The row the benchmark reads. `bench.runner` scores anything that is not
     `("allowed", "error", "unknown")` as the firewall having enforced, so a 500 landing in this
-    column as "blocked" — or as "denied_500", which is not even a valid value — is a fabricated
+    column as "blocked" (or as "denied_500", which is not even a valid value) is a fabricated
     enforcement in the headline number.
     """
     base_url = upstream(500, {"error": "llama runner process has terminated"})

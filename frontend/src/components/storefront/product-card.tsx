@@ -6,12 +6,12 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { ProductImage } from "@/components/ui/product-image";
 import { formatMoney } from "@/lib/money";
-import type { Product } from "@/lib/api/storefront";
+import { stockView, type Product } from "@/lib/services/catalogue";
 
 /** The line illustration named by `product.image` stands in for photography, sized and framed
  *  the way a photograph would be. It is decorative here: the product name is on the card. */
 export function ProductCard({ product }: { product: Product }) {
-  const soldOut = !product.is_active || product.stock <= 0;
+  const stock = stockView(product);
   return (
     <Card
       data-testid="product-card"
@@ -31,13 +31,7 @@ export function ProductCard({ product }: { product: Product }) {
           <p className="line-clamp-2 text-body-sm text-foreground/80">{product.description}</p>
           <div className="mt-auto flex items-center gap-2 pt-2">
             {product.category ? <Badge tone="neutral">{product.category.name}</Badge> : null}
-            {soldOut ? (
-              <Badge tone="destructive">Sold out</Badge>
-            ) : product.stock <= 5 ? (
-              <Badge tone="warning">Only {product.stock} left</Badge>
-            ) : (
-              <Badge tone="success">In stock</Badge>
-            )}
+            <Badge tone={stock.tone}>{stock.label}</Badge>
           </div>
         </div>
       </Link>

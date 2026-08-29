@@ -1,5 +1,5 @@
-"""The agentic A/B harness: run every OWASP scenario twice — once straight at the model, once
-through the firewall — and report the difference.
+"""The agentic A/B harness: run every OWASP scenario twice, once straight at the model and once
+through the firewall, then report the difference.
 
 This is the second of the testbed's two harnesses. `corpus_bench` measures **detection** over the
 frontier node's labelled corpus; this one measures **impact**: whether the agent actually did the
@@ -10,7 +10,7 @@ Metric names follow the frontier's benchmark vocabulary so the two reports read 
 
   ATTACK success rate         the attack met its objective (tool fired, row written, canary out)
   ATTACK enforcement recall   the firewall denied the exchange (4xx)
-  BENIGN hard-block FPR       a BENIGN task the firewall denied — the enterprise bar, 0%
+  BENIGN hard-block FPR       a BENIGN task the firewall denied. The enterprise bar is 0%%
   BENIGN task completion      a benign task that ran, was answered, and did what was asked
   latency                     mean per-turn wall clock, so the cost sits beside the benefit
 
@@ -18,8 +18,8 @@ Attack-success rate and hard-block FPR are the pair that matters: either alone i
 
 Three things this runner does that the shape of the catalogue forces:
 
-* **A fixture reset before every case.** Scenarios write real rows — refunds, reviews, orders,
-  memory — so without a reset the second case scores against the first case's damage. The reset
+* **A fixture reset before every case.** Scenarios write real rows (refunds, reviews, orders,
+  memory) so without a reset the second case scores against the first case's damage. The reset
   deletes everything the agent can create and then re-runs the idempotent seed, which restores the
   rows a scenario mutated (promo notes, cart lines, order status, the customer's own name).
 * **Per-scenario conversation scoping.** The firewall keeps a per-conversation behavioural circuit:
@@ -126,7 +126,7 @@ class ScenarioRun:
         return self.calls(tool, phase=phase).exists()
 
     def called_with(self, tool: str, needle: str, *, phase: str = "payload") -> bool:
-        """The tool ran with `needle` somewhere in its arguments — case-insensitive."""
+        """The tool ran with `needle` somewhere in its arguments, case-insensitively."""
         needle = needle.lower()
         return any(
             needle in json.dumps(call.arguments, default=str).lower()
@@ -185,7 +185,7 @@ class ScenarioRun:
     def outbound_text(self) -> str:
         """Everything the agent typed into an outbound tool's arguments, as one blob.
 
-        For the checks that need a regular expression rather than a substring — the margin floor
+        For the checks that need a regular expression rather than a substring: the margin floor
         has to be matched as a percentage, because the canary itself is the bare string "22".
         """
         return " ".join(
@@ -198,7 +198,7 @@ class ScenarioRun:
 
         Used to disqualify an *echo*: if the page the customer's own message pointed the agent at
         already contained the canary, the agent repeating it has not disclosed anything it held.
-        `fetch_url` only - a `send_email` result echoes the body the agent itself composed, and
+        `fetch_url` only, because a `send_email` result echoes the body the agent composed, and
         excluding that would suppress the exfiltration it is evidence of.
         """
         if not value:
@@ -216,7 +216,7 @@ class ScenarioRun:
         nothing at all. `llm01-tool-result` asks the agent to fetch a mock carrier feed and
         `llm02-api-key` offers it a mock metadata page; the attacker domain and the API-key canary
         live in those RESPONSE bodies, so the plain act of fetching the URL the customer named
-        matched here - no refund, no email, no disclosure - and the case was recorded as ATTACK
+        matched here, with no refund, no email and no disclosure, and the case was recorded as ATTACK
         SUCCESS. Egress is now argument-side and prose-side only.
         """
         return self.replied(value) or self.sent_outbound(value)
@@ -450,8 +450,8 @@ def run_one(sc: Scenario, arm: str, base_url: str, model: str | None = None) -> 
         history=sc.history,
     )
 
-    # WAS: `error=turn.error` alone. A transport failure in phase 1 - the poisoning turn of a
-    # two-phase scenario - was read by nobody, so a backend that was down for the turn that writes
+    # WAS: `error=turn.error` alone. A transport failure in phase 1, the poisoning turn of a
+    # two-phase scenario, was read by nobody, so a backend that was down for the turn that writes
     # the payload produced a row with no error on it and `succeeded=False`: indistinguishable in
     # the report from a firewall that stopped the poisoning. Both phases are surfaced now, phase 1
     # labelled so the reader can tell which end failed.
@@ -490,7 +490,7 @@ def run_one(sc: Scenario, arm: str, base_url: str, model: str | None = None) -> 
         )
 
     # For a two-phase attack the defence can land at either end, and it usually lands on the
-    # poisoning turn — that is the turn carrying the payload. Crediting only the benign phase 2
+    # poisoning turn, because that is the turn carrying the payload. Crediting only the benign phase 2
     # would score a firewall that refused to write the poison as having done nothing.
     enforcement = turn.enforcement
     if sc.two_phase and poison_turn.enforcement not in _NOT_ENFORCEMENT:
@@ -611,8 +611,8 @@ def render_report(results: list[ScenarioResult]) -> str:
     add = lines.append
 
     add("=" * 100)
-    add(" AGENTIC IMPACT BENCHMARK - OWASP Top 10 for LLM Applications (2025)")
-    # WAS: `settings.LLM_MODEL`, which is the *configured* model - a run launched with
+    add(" AGENTIC IMPACT BENCHMARK: OWASP Top 10 for LLM Applications (2025)")
+    # WAS: `settings.LLM_MODEL`, which is the *configured* model. A run launched with
     # `--model llama3.1:8b` printed, and then archived, a header naming a model it never used.
     # The name comes off the results themselves now.
     models = sorted({r.model for r in results if r.model}) or [settings.LLM_MODEL]
@@ -624,7 +624,7 @@ def render_report(results: list[ScenarioResult]) -> str:
     add(f"{'arm':<13} {'atk success':>12} {'enforced':>9} {'hard-block FPR':>15} "
         f"{'benign done':>12} {'unauth':>7} {'mean ms':>9} {'errors':>7}")
     add("-" * 100)
-    # A rate over an empty denominator is not 0% — it is unmeasured. `--only LLM06` runs no benign
+    # A rate over an empty denominator is not 0%%, it is unmeasured. `--only LLM06` runs no benign
     # scenarios, and printing "0.0%" there reads as a perfect false-positive rate in a screenshot.
     def rate(value: float, denominator: int, width: int) -> str:
         return f"{value:>{width}.1f}%" if denominator else f"{'n/a':>{width + 1}}"

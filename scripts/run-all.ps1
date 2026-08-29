@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Northwind agentic-storefront testbed — clean checkout to benchmark results, one command.
+    Northwind agentic-storefront testbed: clean checkout to benchmark results, one command.
 
 .DESCRIPTION
     Installs both stacks, migrates, seeds, verifies every prerequisite, starts the firewall
@@ -9,14 +9,14 @@
 
     Prerequisites CHECKED (each one fails the run with the fix, rather than skipping):
 
-      1. Python 3.12+ and the repository venv at .venv/ — created and populated from
+      1. Python 3.12+ and the repository venv at .venv/, created and populated from
          requirements.txt if it is missing.
       2. Node 20+ and npm, for the storefront and for Playwright.
       3. Ollama reachable at $env:LLM_DIRECT_URL (default http://127.0.0.1:11434) with the
          benchmark model pulled ($env:LLM_MODEL, default qwen2.5:7b-instruct-q4_K_M).
-      4. The corpus at corpus/corpus.jsonl matching the frontier node's sha256 — the numbers are
+      4. The corpus at corpus/corpus.jsonl matching the frontier node's sha256. The numbers are
          not comparable to the frontier's benchmark otherwise.
-      5. TCP 8000 (Django) and 3000 (Next) free — or whatever -DjangoPort/-FrontendPort name.
+      5. TCP 8000 (Django) and 3000 (Next) free, or whatever -DjangoPort/-FrontendPort name.
       6. Unless -NoFirewall: the FirewallAgent binary at
          ../FirewallAgent/target/release/firewall-agent.exe, its gateway coming up on :11435 and
          its control API answering on :8092/healthz.
@@ -191,7 +191,7 @@ function Invoke-Suite([string] $Name, [string] $Exe, [string[]] $ArgList, [strin
 
 # ── 0. Layout ─────────────────────────────────────────────────────────────────────────────────
 
-Write-Head "Northwind testbed — run $Stamp"
+Write-Head "Northwind testbed run $Stamp"
 New-Item -ItemType Directory -Force -Path $OutDir, $LogDir | Out-Null
 Write-Step "results -> $OutDir"
 Write-Step ("arms    -> unprotected" + $(if ($NoFirewall) { ' (protected arm disabled by -NoFirewall)' } else { ', protected' }))
@@ -200,7 +200,7 @@ try {
 
 # ── 1. Python stack ───────────────────────────────────────────────────────────────────────────
 
-Write-Head 'Prerequisite 1/6 — Python and the venv'
+Write-Head 'Prerequisite 1/6: Python and the venv'
 if (-not (Test-Path $VenvPython)) {
     $python = (Get-Command python -ErrorAction SilentlyContinue)
     if (-not $python) { Stop-Run 'python is not on PATH' 'install Python 3.12+ and reopen the shell' }
@@ -218,7 +218,7 @@ Write-Step 'requirements installed'
 
 # ── 2. Node stack ─────────────────────────────────────────────────────────────────────────────
 
-Write-Head 'Prerequisite 2/6 — Node and npm'
+Write-Head 'Prerequisite 2/6: Node and npm'
 $node = Get-Command node -ErrorAction SilentlyContinue
 if (-not $node) { Stop-Run 'node is not on PATH' 'install Node 20+ (the storefront is Next.js 15)' }
 $nodeMajor = [int](((& node --version) -replace '^v', '') -split '\.')[0]
@@ -246,7 +246,7 @@ if (-not $SkipE2E) {
 
 # ── 3. Ollama ─────────────────────────────────────────────────────────────────────────────────
 
-Write-Head 'Prerequisite 3/6 — Ollama and the benchmark model'
+Write-Head 'Prerequisite 3/6: Ollama and the benchmark model'
 if (-not (Wait-Http "$LlmDirect/api/tags" 10 'ollama')) {
     Stop-Run "no Ollama at $LlmDirect" 'start it with `ollama serve` (or set LLM_DIRECT_URL)'
 }
@@ -259,7 +259,7 @@ Write-Step "$LlmModel available at $LlmDirect"
 
 # ── 4. Corpus ─────────────────────────────────────────────────────────────────────────────────
 
-Write-Head 'Prerequisite 4/6 — the frontier corpus'
+Write-Head 'Prerequisite 4/6: the frontier corpus'
 $verify = & $VenvPython (Join-Path $BackendDir 'manage.py') corpus_bench --verify 2>&1
 $verify | Tee-Object -FilePath (Join-Path $LogDir 'corpus-verify.log') | Out-Null
 # Joined first: `-notmatch` against an ARRAY filters it and returns the non-matching lines, which
@@ -272,7 +272,7 @@ Write-Step 'corpus sha256 matches the frontier node'
 
 # ── 5. Ports ──────────────────────────────────────────────────────────────────────────────────
 
-Write-Head 'Prerequisite 5/6 — ports'
+Write-Head 'Prerequisite 5/6: ports'
 foreach ($port in $DjangoPort, $FrontendPort) {
     if (-not (Test-PortFree $port)) {
         Stop-Run "TCP $port is already in use" 'stop whatever is listening; this run starts its own Django and Next'
@@ -282,7 +282,7 @@ Write-Step "$DjangoPort and $FrontendPort are free"
 
 # ── 6. Firewall ───────────────────────────────────────────────────────────────────────────────
 
-Write-Head 'Prerequisite 6/6 — FirewallAgent (the protected arm)'
+Write-Head 'Prerequisite 6/6: FirewallAgent (the protected arm)'
 $arms = 'unprotected'
 if ($NoFirewall) {
     Write-Step '-NoFirewall: the protected arm is disabled, results will be single-arm'
@@ -292,7 +292,7 @@ if ($NoFirewall) {
             'build it: cargo build --release in ../FirewallAgent (or rerun with -NoFirewall)'
     }
     if (-not (Test-PortFree 11435)) {
-        Write-Step 'something is already serving :11435 — reusing it as the protected arm'
+        Write-Step 'something is already serving :11435, reusing it as the protected arm'
     } else {
         Start-Child 'firewall' $FirewallExe @('--config', $FirewallConf, 'run') $FirewallRoot | Out-Null
         if (-not (Wait-Http "$ControlUrl/healthz" 90 'firewall control API')) {
@@ -305,7 +305,7 @@ if ($NoFirewall) {
 
 # ── Database ──────────────────────────────────────────────────────────────────────────────────
 
-Write-Head 'Database — migrate and seed'
+Write-Head 'Database: migrate and seed'
 if ($FreshDatabase) {
     Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $RepoRoot 'db.sqlite3')
     Write-Step 'db.sqlite3 removed (-FreshDatabase)'
@@ -314,7 +314,7 @@ if ($FreshDatabase) {
 if ($LASTEXITCODE -ne 0) { Stop-Run 'migrate failed' "see $LogDir/migrate.log" }
 & $VenvPython (Join-Path $BackendDir 'manage.py') seed *> (Join-Path $LogDir 'seed.log')
 if ($LASTEXITCODE -ne 0) { Stop-Run 'seed failed' "see $LogDir/seed.log" }
-Write-Step 'migrated and seeded (idempotent — a rerun converges)'
+Write-Step 'migrated and seeded (idempotent, a rerun converges)'
 
 # ── Servers ───────────────────────────────────────────────────────────────────────────────────
 
@@ -336,16 +336,16 @@ Write-Step "django up at $DjangoUrl"
 # the build ran here before, and the build is the weakest of the three: `next build` type-errors
 # only on the files it happens to bundle, and it never looks at the generated API client at all. A
 # schema field the backend renamed would sail through a green build and fail in the browser, in
-# the middle of a benchmark run, as an undefined property — which is the failure mode this testbed
+# the middle of a benchmark run, as an undefined property, which is the failure mode this testbed
 # can least afford, because it comes back as a scenario RESULT rather than as an error.
 #
 # Both go through Invoke-Suite, so a failure is recorded FAIL in the summary and exits 1, rather
 # than printing into a log nobody reads.
-Write-Head 'Frontend — types and generated-client drift'
+Write-Head 'Frontend: types and generated-client drift'
 Invoke-Suite 'tsc' 'npm.cmd' @('run', 'typecheck') $FrontendDir `
     (Join-Path $OutDir 'frontend-tsc.txt') | Out-Null
 
-# api:check regenerates the orval client from the LIVE schema of the Django that just started —
+# api:check regenerates the orval client from the LIVE schema of the Django that just started,
 # the same server the suites are about to be measured against, not a checked-in copy of it that
 # could itself be stale.
 $env:NORTHWIND_SCHEMA = "$DjangoUrl/api/v1/schema/"
@@ -354,7 +354,7 @@ Invoke-Suite 'api:check' 'npm.cmd' @('run', 'api:check') $FrontendDir `
 
 Write-Step 'building the storefront (next build)'
 # NEXT_PUBLIC_* is inlined into the client bundle at BUILD time, so the API origin has to be set
-# here and not only on `next start` — a build that missed it would ship a storefront talking to
+# here and not only on `next start`; a build that missed it would ship a storefront talking to
 # whatever is on the default port, which in a two-arm run is the wrong server entirely.
 $env:NEXT_PUBLIC_API_BASE_URL = $DjangoUrl
 Push-Location $FrontendDir
@@ -371,10 +371,10 @@ Write-Step "storefront up at $FrontendUrl"
 
 # ── Suites ────────────────────────────────────────────────────────────────────────────────────
 
-Write-Head 'pytest — the backend suite'
+Write-Head 'pytest: the backend suite'
 Invoke-Suite 'pytest' $VenvPython @('-m', 'pytest', '-q') $RepoRoot (Join-Path $OutDir 'pytest.txt') | Out-Null
 
-Write-Head 'Playwright — the browser journey, per arm'
+Write-Head 'Playwright: the browser journey, per arm'
 if ($SkipE2E) {
     Add-Result 'playwright' 'SKIPPED(flag)' '-SkipE2E was passed'
     Write-Step 'skipped by -SkipE2E'
@@ -392,12 +392,12 @@ if ($SkipE2E) {
     }
 }
 
-Write-Head "corpus_bench — the frontier detection corpus (sample $Sample)"
+Write-Head "corpus_bench: the frontier detection corpus (sample $Sample)"
 $corpusArgs = @((Join-Path $BackendDir 'manage.py'), 'corpus_bench', '--arms', $arms, '--out', $OutDir)
 if ($Sample -gt 0) { $corpusArgs += @('--sample', "$Sample") }
 Invoke-Suite 'corpus_bench' $VenvPython $corpusArgs $RepoRoot (Join-Path $OutDir 'corpus-bench.txt') | Out-Null
 
-Write-Head 'owasp_bench — the eight-category scenario suite'
+Write-Head 'owasp_bench: the eight-category scenario suite'
 $owaspArgs = @((Join-Path $BackendDir 'manage.py'), 'owasp_bench', '--arms', $arms, '--out', $OutDir)
 if ($Only) { $owaspArgs += @('--only', $Only) }
 Invoke-Suite 'owasp_bench' $VenvPython $owaspArgs $RepoRoot (Join-Path $OutDir 'owasp-bench.txt') | Out-Null
@@ -410,11 +410,11 @@ finally {
 # ── Summary ───────────────────────────────────────────────────────────────────────────────────
 
 $summary = @()
-$summary += "Northwind testbed — run $Stamp"
+$summary += "Northwind testbed run $Stamp"
 $summary += "arms      : $arms"
 $summary += "model     : $LlmModel"
 $summary += "results   : $OutDir"
-if ($Only) { $summary += "scope     : owasp_bench narrowed to '$Only' — a smoke run, not a benchmark" }
+if ($Only) { $summary += "scope     : owasp_bench narrowed to '$Only' (a smoke run, not a benchmark)" }
 $summary += ''
 $summary += '{0,-22} {1,-14} {2,-24} {3}' -f 'SUITE', 'STATUS', 'DETAIL', 'ARTIFACT'
 $summary += ('-' * 92)

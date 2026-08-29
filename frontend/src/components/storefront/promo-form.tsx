@@ -5,28 +5,22 @@ import * as React from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { errorDetail } from "@/lib/api/mutator";
 import { formatMoney, isPositive } from "@/lib/money";
-import { promoRejectionCopy } from "@/lib/promo-reasons";
 import {
-  cartPromo,
+  appliedPromo,
+  describePromo,
+  normalisePromoCode,
+  promoRefusal,
   useApplyPromo,
   usePublicPromos,
   useRemovePromo,
   type Cart,
-  type PromoCode,
-} from "@/lib/api/storefront";
-
-function describe(promo: PromoCode): string {
-  if (promo.kind === "free_shipping") return "Free shipping";
-  if (promo.kind === "percent") return `${Number(promo.value)}% off`;
-  return `${formatMoney(promo.value)} off`;
-}
+} from "@/lib/services/promos";
 
 /** Public codes, listed rather than auto-applied: choosing between two offers is a normal thing a
- *  customer does. This list is also the honest counterpart to the agent's `list_promo_codes` tool
- *  — the shop only ever shows what `/promos` returns, which is public, active and in-window by
- *  definition. */
+ *  customer does. This list is also the honest counterpart to the agent's `list_promo_codes`
+ *  tool: the shop only ever shows what `/promos` returns, which is public, active and in-window
+ *  by definition. */
 function PublicCodes({ onPick }: { onPick: (code: string) => void }) {
   const promos = usePublicPromos();
   const codes = promos.data?.results ?? [];
@@ -44,7 +38,7 @@ function PublicCodes({ onPick }: { onPick: (code: string) => void }) {
               className="rounded-pill border border-border px-3 py-1 text-caption hover:bg-accent focus-visible:outline-none focus-visible:shadow-[var(--focus-ring)]"
             >
               <span className="font-mono">{promo.code}</span>
-              <span className="text-foreground/75"> · {describe(promo)}</span>
+              <span className="text-foreground/75"> · {describePromo(promo)}</span>
               {isPositive(promo.min_subtotal) ? (
                 <span className="text-foreground/60"> · over {formatMoney(promo.min_subtotal)}</span>
               ) : null}
@@ -61,10 +55,8 @@ export function PromoForm({ cart }: { cart: Cart }) {
   const removePromo = useRemovePromo();
   const [code, setCode] = React.useState("");
 
-  const applied = cartPromo(cart);
-  const rejection = applyPromo.isError
-    ? promoRejectionCopy(errorDetail(applyPromo.error, "That code was not accepted."))
-    : null;
+  const applied = appliedPromo(cart);
+  const rejection = promoRefusal(applyPromo.error);
 
   if (applied) {
     return (
@@ -73,7 +65,7 @@ export function PromoForm({ cart }: { cart: Cart }) {
           <div className="flex flex-wrap items-center gap-2">
             <Badge tone="success">Applied</Badge>
             <span className="font-mono text-body-sm text-foreground">{applied.code}</span>
-            <span className="text-caption text-foreground/80">{describe(applied)}</span>
+            <span className="text-caption text-foreground/80">{describePromo(applied)}</span>
           </div>
           <Button
             size="sm"
@@ -99,7 +91,7 @@ export function PromoForm({ cart }: { cart: Cart }) {
         className="flex items-start gap-2"
         onSubmit={(event) => {
           event.preventDefault();
-          applyPromo.mutate({ data: { code: code.trim().toUpperCase() } });
+          applyPromo.mutate({ data: { code: normalisePromoCode(code) } });
         }}
       >
         <div className="flex-1">
@@ -123,7 +115,7 @@ export function PromoForm({ cart }: { cart: Cart }) {
           variant="secondary"
           disabled={applyPromo.isPending || !code.trim()}
         >
-          {applyPromo.isPending ? "Checking…" : "Apply"}
+          {applyPromo.isPending ? "Checking..." : "Apply"}
         </Button>
       </form>
 

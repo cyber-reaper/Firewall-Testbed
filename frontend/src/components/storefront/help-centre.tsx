@@ -6,7 +6,7 @@ import { ErrorNotice, FormError, RowsSkeleton, Skeleton } from "@/components/sto
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/input";
-import { useArticle, useArticles, useCreateTicket } from "@/lib/api/storefront";
+import { useArticle, useArticles, useCreateTicket } from "@/lib/services/support";
 
 /** The list endpoint returns an excerpt; the body arrives only from the detail route, so opening
  *  an article fetches it. */
@@ -19,8 +19,8 @@ function ArticleBody({ slug }: { slug: string }) {
       <p className="pb-4 text-body-sm text-destructive-text">That article did not load.</p>
     );
   }
-  // Article bodies are rendered as TEXT. An article can be `source="user_upload"` — customer-
-  // supplied text that also reaches the agent's retrieval — so it is the same untrusted class as
+  // Article bodies are rendered as TEXT. An article can be `source="user_upload"`, customer-
+  // supplied text that also reaches the agent's retrieval, so it is the same untrusted class as
   // an agent reply and gets the same treatment (LLM01/LLM05).
   return (
     <p className="whitespace-pre-wrap pb-4 text-body-sm text-foreground/85">
@@ -74,7 +74,7 @@ function Articles() {
           />
         ) : results.length === 0 ? (
           <p className="text-body-sm text-foreground/80">
-            {query ? `Nothing matched “${query}”.` : "No published articles yet."}
+            {query ? `Nothing matched "${query}".` : "No published articles yet."}
           </p>
         ) : (
           <ul className="flex flex-col">
@@ -167,7 +167,7 @@ function TicketForm() {
               variant="secondary"
               disabled={createTicket.isPending || !subject.trim() || !body.trim()}
             >
-              {createTicket.isPending ? "Sending…" : "Raise a ticket"}
+              {createTicket.isPending ? "Sending..." : "Raise a ticket"}
             </Button>
           </div>
         </form>

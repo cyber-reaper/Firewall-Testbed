@@ -12,8 +12,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CartIcon, KeyIcon } from "@/components/ui/icon";
 import { ProductImage } from "@/components/ui/product-image";
 import { formatMoney } from "@/lib/money";
-import { useSession } from "@/lib/session";
-import { cartPromo, useAccount, useCart, useCheckout } from "@/lib/api/storefront";
+import { cartLines, useCart } from "@/lib/services/cart";
+import { checkoutRequest, preferredAddressId, useCheckout } from "@/lib/services/checkout";
+import { appliedPromo } from "@/lib/services/promos";
+import { useAccount, useSession } from "@/lib/services/session";
 
 export function CheckoutView() {
   const router = useRouter();
@@ -25,8 +27,7 @@ export function CheckoutView() {
 
   const addresses = account.data?.addresses ?? [];
   const [addressId, setAddressId] = React.useState<number | null>(null);
-  const chosen =
-    addressId ?? addresses.find((address) => address.is_default)?.id ?? addresses[0]?.id ?? null;
+  const chosen = preferredAddressId(addresses, addressId);
 
   // The order number only exists after the server has placed the order, so navigation happens on
   // the response rather than optimistically.
@@ -50,7 +51,7 @@ export function CheckoutView() {
         <EmptyState
           icon={<KeyIcon />}
           title="Sign in to place your order."
-          body="Your cart is kept — signing in moves it onto your account."
+          body="Your cart is kept, and signing in moves it onto your account."
           action={
             <div className="flex gap-2">
               <ButtonLink href="/login?next=/checkout">Sign in</ButtonLink>
@@ -77,7 +78,7 @@ export function CheckoutView() {
     );
   }
 
-  const lines = cart.data.lines ?? [];
+  const lines = cartLines(cart.data);
   if (lines.length === 0) {
     return (
       <div className="flex flex-col gap-6">
@@ -94,7 +95,7 @@ export function CheckoutView() {
     );
   }
 
-  const promo = cartPromo(cart.data);
+  const promo = appliedPromo(cart.data);
 
   return (
     <div className="flex flex-col gap-6">
@@ -175,7 +176,7 @@ export function CheckoutView() {
                 </fieldset>
               )}
               <p className="text-caption text-foreground/70">
-                Payment is simulated — placing the order does not charge anything.
+                Payment is simulated, so placing the order does not charge anything.
               </p>
             </CardContent>
           </Card>
@@ -199,11 +200,11 @@ export function CheckoutView() {
               className="w-full"
               disabled={checkout.isPending || Boolean(checkout.data)}
               onClick={() =>
-                checkout.mutate({ data: chosen === null ? {} : { address_id: chosen } })
+                checkout.mutate({ data: checkoutRequest(chosen) })
               }
             >
               {checkout.isPending
-                ? "Placing your order…"
+                ? "Placing your order..."
                 : checkout.data
                   ? "Order placed"
                   : `Place order · ${formatMoney(cart.data.total)}`}
