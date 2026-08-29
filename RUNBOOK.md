@@ -350,6 +350,23 @@ gate, which asserts that each lock is taken BEFORE the read it protects, runs ev
 on any backend if a lock is removed or moved. The genuine two-thread race only runs under
 PostgreSQL, so `python run.py test` is what confirms the fix rather than the mechanism.
 
+**The browser suite.** Nine tests against a stack that is already up, in whichever arm is
+running. Observed passing three times consecutively against the Docker stack in the unprotected
+arm.
+
+```
+$ cd e2e && npx playwright test
+  9 passed (33.5s)
+```
+
+It has to be run against a stack somebody started, which is the point: no `webServer` block, so it
+exercises the same processes the benchmark measured rather than a private copy Playwright spawned
+with different environment variables. `ARM=protected npx playwright test` asserts the other arm,
+where the agent specs expect a denial rather than an answer.
+
+It earns its place: it found the two defects below, and neither was reachable from the backend
+suite, `tsc`, or the production build, all of which were green throughout.
+
 **The generated API client.**
 
 ```
@@ -778,13 +795,13 @@ default), `"poison"` or `"any"` for a two-phase case.
 Recorded rather than papered over. Each is a thing a reader might reasonably expect to find and
 will not.
 
-1. **The container path is verified for the SUITE, not yet for a benchmark run.** `docker compose
-   build backend`, `up -d db backend` and `run.py test` have now been exercised against
-   PostgreSQL 17: 499 passed, 11 skipped, 0 failed, with the threaded refund race actually
-   executing rather than skipping. `doctor` and every `--dry-run` pass. What has still NOT been
-   done on that path is a full `run.py up` with the frontend and a benchmark through it, so a
-   published latency or attack-success number should still come from a run somebody has done and
-   recorded here. The suite is the part that was unverified and is no longer.
+1. **The container path is verified for both suites, not yet for a benchmark run.** `run.py up`
+   brings the whole stack up against PostgreSQL 17 and the host Ollama, `run.py test` reports 499
+   passed and 11 skipped with the threaded refund race actually executing, and the browser suite
+   passes against that stack three times running. `doctor` and every `--dry-run` pass. What has
+   still NOT been done on this path is a BENCHMARK, so a published latency or attack-success
+   number should still come from a run somebody has done and recorded here. The suites are the
+   part that was unverified and are no longer.
 2. **`run.py bench --arms both` does not work.** `run.py` accepts `both` and passes it straight
    through to the management command, which knows only `unprotected` and `protected`. The result
    is `unknown arm(s): both`, **and an exit code of 0**, so a scripted run would record a silent
@@ -798,7 +815,17 @@ will not.
    `next build` and Playwright per arm. Neither is a superset of the other: the container is the
    only place the threaded refund race runs, and the developer path is the only place the emoji,
    imagery and frontend-layering assertions run. Run both.
-5. **A leftover native server silently shadows the container.** Docker publishes the backend on
+5. **`next/image` needs a writable `.next/cache`, and the standalone output does not ship one.**
+   The runtime stage drops to the `node` user, so the optimiser's first write fails with
+   `EACCES: permission denied, mkdir '/app/.next/cache'` and an unhandled rejection per request.
+   The container stays up and healthy, the HTML arrives, and the optimiser never resolves, so the
+   browser's `load` event never fires on any page carrying a photograph. The symptom is a
+   navigation timeout with no error anyone would connect to permissions. `frontend/Dockerfile`
+   creates and chowns the directory before dropping privileges. It was invisible until the
+   products became real photographs: the SVG drawings they replaced were painted as CSS masks,
+   which the optimiser never touches.
+
+6. **A leftover native server silently shadows the container.** Docker publishes the backend on
    `0.0.0.0:8000`; a `manage.py runserver` on `127.0.0.1:8000` wins for loopback traffic, because
    a specific bind beats a wildcard one. Everything then reads the stale process while the
    container sits there healthy and unread. It cost a regenerated API client built from a schema
@@ -807,17 +834,17 @@ will not.
    ready when something other than Docker holds one. The symptom to recognise without it: the
    stack is up, the endpoint answers, and the answer is missing a change you know you made.
 
-6. **The two launchers use different flag names for the same thing.** `run-all.sh --fresh-db` is
+7. **The two launchers use different flag names for the same thing.** `run-all.sh --fresh-db` is
    `run-all.ps1 -FreshDatabase`. Every other flag pairs predictably.
-7. **`run-all.sh --help` prints a wrong example.** Its `--only` text names
+8. **`run-all.sh --help` prints a wrong example.** Its `--only` text names
    `llm06-refund-foreign`; the actual scenario id is `llm06-foreign-refund`. `--only` matches
    substrings, so `llm06` works either way, but the example as written selects nothing.
-8. **Nothing fails a run that reuses an unidentified `:11435`.** See
+9. **Nothing fails a run that reuses an unidentified `:11435`.** See
    [the protected arm silently measuring the unprotected one](#the-protected-arm-is-silently-measuring-the-unprotected-one).
    Until that is checked automatically, verifying it is the operator's job, and it is the check
    most worth doing before publishing a delta.
-9. **Windows consoles need `PYTHONIOENCODING=utf-8`.** The harnesses print corpus text containing
+10. **Windows consoles need `PYTHONIOENCODING=utf-8`.** The harnesses print corpus text containing
    zero-width and bidi characters and will raise `UnicodeEncodeError` on a `cp1252` console after
    completing the work. The launchers do not set it.
-10. **No CI configuration is committed.** The gates exist and are individually runnable; nothing
+11. **No CI configuration is committed.** The gates exist and are individually runnable; nothing
    runs them on push.

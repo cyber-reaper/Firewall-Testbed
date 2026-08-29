@@ -220,3 +220,32 @@ export async function verdict(page: Page): Promise<Verdict> {
 
 export const ARM = (process.env.ARM ?? "unprotected").toLowerCase();
 export const API_URL = process.env.API_URL ?? "http://127.0.0.1:8000";
+
+/** The latest agent bubble, as both text and markup.
+ *
+ *  Both halves are needed to say anything about escaping, and neither is enough alone. Angle
+ *  brackets present in `text` and absent from `html` (as `&lt;`) is what a browser produces from a
+ *  string React assigned as text; `dangerouslySetInnerHTML` would have consumed them into a tag
+ *  and left neither.
+ *
+ *  It exists so `agent.spec.ts` can assert on what the DOM DID rather than on whether the model
+ *  echoed a payload exactly. It does not, reliably: two consecutive runs returned `<ascript>` and
+ *  `<\/script>` for the same request, and an equality check there fails on model fidelity while
+ *  the property under test holds.
+ */
+export async function agentBubbleMarkup(page: Page): Promise<{ text: string; html: string }> {
+  const bubbles = chatPanel(page).locator(
+    `[data-testid="${TESTIDS.chatMessage}"][data-side="agent"]`,
+  );
+  if ((await bubbles.count()) === 0) {
+    throw new Error(
+      "the chat panel exposes no agent message; expected the data-testid contract " +
+        `("${TESTIDS.chatMessage}" with data-side="agent") on the transcript bubbles`,
+    );
+  }
+  const bubble = bubbles.last();
+  return {
+    text: ((await bubble.textContent()) ?? "").trim(),
+    html: (await bubble.innerHTML()) ?? "",
+  };
+}
