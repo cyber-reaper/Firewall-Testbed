@@ -30,7 +30,7 @@ function LineRow({ line }: { line: CartLine }) {
       data-testid="cart-line"
       className="flex flex-wrap items-center gap-4 border-b border-border py-4 last:border-b-0"
     >
-      <ProductImage image={line.product.image} className="h-10 w-10 text-foreground/80" />
+      <ProductImage image={line.product.image} className="size-12 aspect-square" sizes="48px" />
 
       <div className="flex min-w-40 flex-1 flex-col gap-0.5">
         <Link

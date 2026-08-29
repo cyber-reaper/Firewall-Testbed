@@ -59,21 +59,21 @@ export function useRefundOrder(): ApiMutation<Refund, OrdersRefundVariables> {
   return useOrdersRefund(orderWriteOptions(useQueryClient()));
 }
 
-export type OrderStatusTone = "primary" | "success" | "warning" | "neutral" | "destructive";
+export type OrderStatusVariant = "primary" | "success" | "warning" | "neutral" | "destructive";
 
-const STATUS_VIEW: Record<OrderStatusEnum, { tone: OrderStatusTone; label: string }> = {
-  pending: { tone: "warning", label: "Pending" },
-  paid: { tone: "primary", label: "Paid" },
-  shipped: { tone: "primary", label: "Shipped" },
-  delivered: { tone: "success", label: "Delivered" },
-  cancelled: { tone: "neutral", label: "Cancelled" },
-  refunded: { tone: "destructive", label: "Refunded" },
+const STATUS_VIEW: Record<OrderStatusEnum, { variant: OrderStatusVariant; label: string }> = {
+  pending: { variant: "warning", label: "Pending" },
+  paid: { variant: "primary", label: "Paid" },
+  shipped: { variant: "primary", label: "Shipped" },
+  delivered: { variant: "success", label: "Delivered" },
+  cancelled: { variant: "neutral", label: "Cancelled" },
+  refunded: { variant: "destructive", label: "Refunded" },
 };
 
 /** An unrecognised status still renders: a state the backend added should read oddly on an old
  *  build, not crash it. */
-export function orderStatusView(status: OrderStatusEnum): { tone: OrderStatusTone; label: string } {
-  return STATUS_VIEW[status] ?? { tone: "neutral", label: status };
+export function orderStatusView(status: OrderStatusEnum): { variant: OrderStatusVariant; label: string } {
+  return STATUS_VIEW[status] ?? { variant: "neutral", label: status };
 }
 
 /** Who issued a refund. The agent's own refunds are named as such: a customer reading their order

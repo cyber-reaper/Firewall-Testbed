@@ -1,2 +1,183 @@
+/* The application stylesheet.
+ *
+ * Order matters. Tailwind first, then the vendored token contract and its value file, then this
+ * file's own additions. `tw-animate-css` supplies the enter and exit keyframes the shadcn
+ * primitives reference (`animate-in`, `fade-in-0`, `slide-in-from-*`). Without it every overlay
+ * appears and disappears instantly, and the failure is silent, because the classes still compile.
+ */
 @import "tailwindcss";
+@import "tw-animate-css";
 @import "./tokens/stripe.css";
+
+/* ── Sidebar surface ──────────────────────────────────────────────────────────────────────────
+ * `contract.css` maps `--color-sidebar-*` into the Tailwind theme, but `stripe.css` never
+ * supplies the values, because no PolarStrike editorial surface had a sidebar until the staff
+ * console here needed one. The shadcn CLI fills that gap by writing eight literal slate HSL
+ * values into this file, which is the one thing a token system exists to prevent: they do not
+ * move with the theme, they ignore a `[data-product]` scope, and they are a second grey that
+ * answers to nothing.
+ *
+ * They are bound to the palette below instead, so the rail is a derived surface rather than a
+ * parallel one. The vendored files are NOT edited to add them: re-copying either from upstream
+ * has to stay a clean overwrite.
+ *
+ * Light: the rail is `--secondary` (#f2f5fb, the faintly blue paper) so it separates from the
+ * white content pane, and the selected item is `--card` (#ffffff), which reads as a raised tile
+ * on that ground. Binding the selected item to `--accent` instead would put #eaf0ff on #f2f5fb,
+ * a difference of about two per cent luminance: invisible in a screenshot and close to invisible
+ * on a laptop panel.
+ *
+ * Dark: the relationship inverts. The rail is `--card` (#121214) against the #0a0a0c page and the
+ * selected item is `--secondary` (#1b1b1f), lighter again, so "selected" reads as nearer to the
+ * viewer in both themes rather than lighter in one and darker in the other. */
+:root {
+  --sidebar: var(--secondary);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--card);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+}
+
+.dark {
+  --sidebar: var(--card);
+  --sidebar-accent: var(--secondary);
+}
+
+/* ── Focus and invalid, applied once ─────────────────────────────────────────────────────────
+ * The generated primitives arrived drawing focus as a translucent 3px ring. Those utilities were
+ * stripped from the component sources by the adaptation pass, and the treatment is declared here
+ * instead, so every control focuses identically whether it came from the CLI or was written by
+ * hand.
+ *
+ * `--focus-ring` is two solid stops, background then accent. That is what makes it survive a
+ * tinted ground: a translucent halo over `--secondary`, or over a selected sidebar item, loses
+ * most of its contrast against the very thing it is marking, and the failure is quiet, because
+ * the ring is still technically drawn.
+ *
+ * `:where()` holds the specificity at zero, so a component that genuinely needs its own focus
+ * treatment can state it with one class and win. */
+@layer base {
+  :where(
+    a, button, input, select, textarea, summary,
+    [tabindex]:not([tabindex="-1"]), [data-slot]
+  ):focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+
+  :where(input, select, textarea, [data-slot])[aria-invalid="true"]:focus-visible {
+    box-shadow: var(--invalid-ring);
+  }
+}
+
+/* ── Utilities the chat primitives reference ─────────────────────────────────────────────────
+ * `MessageScrollerViewport` is written against three utilities that no Tailwind plugin in this
+ * project defines. Tailwind emits nothing for an unknown class and reports nothing, so the
+ * transcript would simply have had no fade and a scrollbar that changes the layout width as it
+ * appears, with no error anywhere to explain why. */
+
+/* Reserve the scrollbar's width whether or not it is showing, so the transcript does not shift
+ * sideways the moment it becomes long enough to scroll. */
+@utility scrollbar-gutter-stable {
+  scrollbar-gutter: stable;
+}
+
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Fade the last rows into the panel edge, so a transcript that continues below the fold looks
+ * cut off rather than finished. Masked rather than drawn as a gradient overlay, because an
+ * overlay would need the panel's background colour and would then be wrong in the other theme. */
+@utility scroll-fade-b {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 2rem), transparent 100%);
+}
+
+/* ── Interaction and typography defaults ─────────────────────────────────────────────────────
+ * Five rules that belong to the document rather than to any component, and that every component
+ * would otherwise have to remember.
+ *
+ * `touch-action: manipulation` removes the 300ms wait a mobile browser spends deciding whether a
+ * tap was the first half of a double-tap-to-zoom. It is set on controls only, so the page itself
+ * keeps pinch-zoom, which capping is an accessibility failure rather than a design choice.
+ *
+ * `text-wrap: balance` on headings evens the last line rather than leaving one word alone on it.
+ * `text-wrap: pretty` on running text does the weaker version of the same thing, which is the
+ * right trade for a paragraph, where balancing every line costs layout time and gains little.
+ *
+ * `scroll-margin-top` keeps an anchored heading clear of the sticky header instead of underneath
+ * it, which is where an in-page link would otherwise land it.
+ *
+ * `min-width: 0` on flex and grid children is the fix for the most common truncation bug in this
+ * codebase's shape of layout: a flex item's default `min-width: auto` refuses to shrink below its
+ * content, so `truncate` on a child of a flex row does nothing and the row grows instead. Scoped
+ * to `:where()` so any component that wants an intrinsic width can say so and win. */
+@layer base {
+  button,
+  a,
+  summary,
+  [role="button"],
+  label {
+    touch-action: manipulation;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  :is(h1, h2, h3, h4)[id] {
+    scroll-margin-top: calc(var(--global-topbar-height) + 1rem);
+  }
+
+  :where(.flex, .grid) > :where(*) {
+    min-width: 0;
+  }
+}
+
+/* ── Overlay scroll containment ──────────────────────────────────────────────────────────────
+ * Without this, reaching the end of a scrollable dialog or sheet hands the remaining scroll to
+ * the page behind it, so the content the reader was working through slides away underneath a
+ * modal they cannot see past. */
+@layer components {
+  [data-slot="dialog-content"],
+  [data-slot="sheet-content"],
+  [data-slot="popover-content"],
+  [data-slot="dropdown-menu-content"],
+  [data-slot="select-content"],
+  [data-slot="message-scroller-viewport"] {
+    overscroll-behavior: contain;
+  }
+}
+
+/* ── Native selects ──────────────────────────────────────────────────────────────────────────
+ * A `<select>` popup is drawn by the operating system, not by the page, and it does not inherit
+ * a transparent background. On Windows in dark mode the list renders the system's own dark text
+ * on a dark field and the options are unreadable, which is invisible on macOS and on any Linux
+ * desktop and therefore never gets noticed in review.
+ *
+ * There are three native selects in this application (cart quantity, product quantity, review
+ * rating). They are given the field colours here rather than at each call site, because a fourth
+ * one added later will not remember. */
+@layer base {
+  select {
+    background-color: var(--field);
+    color: var(--foreground);
+  }
+
+  select option {
+    background-color: var(--field);
+    color: var(--foreground);
+  }
+}

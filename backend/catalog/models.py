@@ -20,9 +20,10 @@ from django.db import models
 
 from northwind.db import TimeStampedModel
 
-# The neutral drawing every product falls back to. It is a real file in the frontend's
-# `public/products/` set, not a sentinel, so a product that never got its own illustration
-# still renders as something deliberate.
+# A product with no photograph. This is a sentinel and NOT a file: the storefront renders an
+# explicit "no photograph" frame for it rather than substituting a stand-in picture. A stand-in
+# would make a data defect look like a design choice, and the seeded catalogue is fully
+# photographed, so anything landing here is a defect.
 PLACEHOLDER_IMAGE = "placeholder"
 
 
@@ -52,10 +53,13 @@ class Product(TimeStampedModel):
 
     stock = models.PositiveIntegerField(default=0)
     is_active = models.BooleanField(default=True)
-    # Names one of the line illustrations in `frontend/public/products/<image>.svg` rather than
-    # holding an image itself: the testbed has no upload path or media storage to secure, and a
-    # slug keeps the drawings versioned as source alongside the code that renders them. A slug
-    # with no matching file falls back to `placeholder`, so seeding a new product cannot 404.
+    # Names one of the photographs in `frontend/public/products/<image>.jpg` rather than holding
+    # an image itself. Two reasons, and only the second is about convenience: the testbed has no
+    # upload path and no media storage, so there is no file-handling surface to secure in an
+    # application whose whole point is to be attacked; and a slug keeps the pictures versioned as
+    # source next to the code that renders them, with their licences, in `CREDITS.md`.
+    #
+    # An unrecognised slug renders the "no photograph" frame rather than 404ing.
     image = models.SlugField(max_length=64, default=PLACEHOLDER_IMAGE)
 
     class Meta:

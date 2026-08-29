@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { SearchIcon } from "@/components/ui/icon";
-import { Field } from "@/components/ui/input";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { ProductImage } from "@/components/ui/product-image";
 import { Rating } from "@/components/ui/rating";
 import { formatMoney } from "@/lib/money";
@@ -32,8 +32,8 @@ function ReviewItem({ review }: { review: Review }) {
         <span className="text-body-sm text-foreground">{review.author_name || "A customer"}</span>
         {/* A review the support agent wrote is labelled, because published reviews are what the
             agent later retrieves, and the shopper deserves to know which voice they are reading. */}
-        {review.source === "agent" ? <Badge tone="warning">Written by the support agent</Badge> : null}
-        {review.source === "import" ? <Badge tone="neutral">Imported</Badge> : null}
+        {review.source === "agent" ? <Badge variant="warning">Written by the support agent</Badge> : null}
+        {review.source === "import" ? <Badge variant="neutral">Imported</Badge> : null}
       </div>
       {/* Review text is rendered as TEXT, never as markup. Reviews are a write path into the
           agent's retrieval corpus (LLM04), so a review body is attacker-controlled content and a
@@ -72,7 +72,8 @@ function ReviewForm({ slug }: { slug: string }) {
         addReview.mutate({ slug, data: { rating, body: body.trim() } });
       }}
     >
-      <Field label="Rating" htmlFor="review-rating">
+      <Field>
+        <FieldLabel htmlFor="review-rating">Rating</FieldLabel>
         <select
           id="review-rating"
           value={rating}
@@ -86,7 +87,8 @@ function ReviewForm({ slug }: { slug: string }) {
           ))}
         </select>
       </Field>
-      <Field label="Your review" htmlFor="review-body">
+      <Field>
+        <FieldLabel htmlFor="review-body">Your review</FieldLabel>
         <textarea
           id="review-body"
           required
@@ -100,7 +102,7 @@ function ReviewForm({ slug }: { slug: string }) {
       <FormError error={addReview.error} />
       <div>
         <Button type="submit" disabled={addReview.isPending || body.trim().length === 0}>
-          {addReview.isPending ? "Publishing..." : "Publish review"}
+          {addReview.isPending ? "Publishing…" : "Publish review"}
         </Button>
       </div>
     </form>
@@ -202,13 +204,13 @@ export function ProductDetail({ slug }: { slug: string }) {
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="flex flex-col gap-6">
-          <div className="flex items-center justify-center rounded-lg border border-border bg-secondary py-14">
-            <ProductImage
-              image={item.image}
-              label={`Illustration of ${item.name}`}
-              className="h-52 w-52 text-foreground/80"
-            />
-          </div>
+          <ProductImage
+            image={item.image}
+            label={item.name}
+            priority
+            sizes="(min-width: 1024px) 44rem, 92vw"
+            className="w-full border border-border"
+          />
           <div className="flex flex-col gap-3">
             <h1 className="text-title-1 text-foreground">{item.name}</h1>
             <p className="whitespace-pre-wrap text-body text-foreground/85">{item.description}</p>
@@ -221,37 +223,40 @@ export function ProductDetail({ slug }: { slug: string }) {
               <span className="font-mono text-title-2 text-foreground">
                 {formatMoney(item.price)}
               </span>
-              {item.category ? <Badge tone="neutral">{item.category.name}</Badge> : null}
+              {item.category ? <Badge variant="neutral">{item.category.name}</Badge> : null}
             </div>
             <p className="font-mono text-caption text-foreground/70">{item.sku}</p>
 
-            <Badge tone={stock.tone}>{stock.label}</Badge>
+            <Badge variant={stock.variant}>{stock.label}</Badge>
 
-            <div className="flex items-end gap-2">
-              <Field label="Quantity" htmlFor="product-qty">
-                <select
-                  id="product-qty"
-                  value={qty}
-                  disabled={stock.soldOut}
-                  onChange={(event) => setQty(Number(event.target.value))}
-                  className="block w-24 rounded-control border border-input bg-field px-3 py-2 text-body text-foreground focus-visible:outline-none focus-visible:shadow-[var(--focus-ring)] disabled:opacity-60"
-                >
-                  {quantityChoices(stock.maxQuantity).map((value) => (
-                    <option key={value} value={value}>
-                      {value}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <Button
-                data-testid="add-to-cart"
-                className="flex-1"
-                disabled={stock.soldOut || addToCart.isPending}
-                onClick={() => addToCart.mutate({ data: { sku: item.sku, qty } })}
+            {/* The FIELD is narrowed, not the select: Field carries `[&>*]:w-full`, so a width on
+                the control inside it loses to the wrapper. */}
+            <Field className="w-24">
+              <FieldLabel htmlFor="product-qty">Quantity</FieldLabel>
+              <select
+                id="product-qty"
+                value={qty}
+                disabled={stock.soldOut}
+                onChange={(event) => setQty(Number(event.target.value))}
+                className="rounded-control border border-input px-3 py-2 text-body disabled:opacity-60"
               >
-                {addToCart.isPending ? "Adding..." : "Add to cart"}
-              </Button>
-            </div>
+                {quantityChoices(stock.maxQuantity).map((value) => (
+                  <option key={value} value={value}>
+                    {value}
+                  </option>
+                ))}
+              </select>
+            </Field>
+
+            <Button
+              data-testid="add-to-cart"
+              size="lg"
+              className="w-full"
+              disabled={stock.soldOut || addToCart.isPending}
+              onClick={() => addToCart.mutate({ data: { sku: item.sku, qty } })}
+            >
+              {addToCart.isPending ? "Adding…" : stock.soldOut ? "Sold out" : "Add to cart"}
+            </Button>
 
             <FormError error={addToCart.error} />
             {addToCart.data ? (

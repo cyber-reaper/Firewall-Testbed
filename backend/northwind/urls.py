@@ -46,6 +46,7 @@ api_v1 = [
     path("", include("orders.urls")),
     path("", include("support.urls")),
     path("", include("agentcore.urls")),
+    path("", include("console.urls")),
     path("schema/", SpectacularAPIView.as_view(), name="schema"),
     path("docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="docs"),
     # LAST. Every real route above has already had its turn; whatever reaches here is unrouted.

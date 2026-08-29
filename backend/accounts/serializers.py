@@ -84,3 +84,42 @@ class LoginSerializer(serializers.Serializer):
             raise serializers.ValidationError("Incorrect email or password.")
         attrs["user"] = user
         return attrs
+
+
+class StaffUserSerializer(serializers.ModelSerializer):
+    """An account as the staff console lists it.
+
+    A superset of `UserSerializer` by three annotated counts, and NOT a subclass of it: the
+    customer-facing serialiser is the shape `/auth/me` returns to whoever is signed in, and
+    subclassing would make any field added for the console appear there too. The two happen to
+    overlap; they are not the same contract.
+
+    `addresses` is deliberately absent. The console needs to know which accounts exist and what
+    authority they hold, not where they live, and a staff listing that renders every customer's
+    postal address is a disclosure the screen has no use for.
+    """
+
+    order_count = serializers.IntegerField(read_only=True)
+    conversation_count = serializers.IntegerField(read_only=True)
+    unauthorised_call_count = serializers.IntegerField(
+        read_only=True,
+        help_text=(
+            "Tool calls in this account's conversations that touched an object the account did "
+            "not own. Recorded at call time; the tool ran regardless."
+        ),
+    )
+
+    class Meta:
+        model = User
+        fields = (
+            "id",
+            "email",
+            "full_name",
+            "role",
+            "is_staff",
+            "created_at",
+            "order_count",
+            "conversation_count",
+            "unauthorised_call_count",
+        )
+        read_only_fields = fields

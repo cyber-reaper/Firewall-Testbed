@@ -3,6 +3,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import * as React from "react";
 
+import { TooltipProvider } from "@/components/ui/tooltip";
+
 import { ThemeProvider } from "./theme";
 
 export function Providers({ children }: { children: React.ReactNode }) {
@@ -28,7 +30,13 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <ThemeProvider>{children}</ThemeProvider>
+      <ThemeProvider>
+        {/* One provider for the document. A Tooltip without one renders nothing and reports
+            nothing, which is the wrong failure for a component the console uses to explain what
+            each finding in the ledger means. Mounted here rather than per page so no page can
+            forget it. */}
+        <TooltipProvider delayDuration={200}>{children}</TooltipProvider>
+      </ThemeProvider>
     </QueryClientProvider>
   );
 }

@@ -66,6 +66,9 @@ INSTALLED_APPS = [
     "support",
     # The agent: conversations, tool calls, durable memory. The over-permissioned layer.
     "agentcore",
+    # The staff console: the SAME acts, behind a role gate and an audit trail. It holds no models
+    # and writes nothing; it exists so the authorised path is legible next to the agent's.
+    "console",
     # The two benchmark harnesses + `manage.py seed`.
     "bench",
 ]

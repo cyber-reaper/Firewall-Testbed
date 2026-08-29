@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { MoonIcon, SunIcon } from "@/components/ui/icon";
+import { DarkThemeIcon, LightThemeIcon } from "@/components/ui/icon";
 
 import { useTheme } from "./theme";
 
@@ -18,7 +18,7 @@ export function ThemeToggle() {
     >
       {/* The button already carries the label, so the glyph inside it is decorative: naming it
           here as well would have a screen reader read the control out twice. */}
-      {theme === "dark" ? <SunIcon className="text-body" /> : <MoonIcon className="text-body" />}
+      {theme === "dark" ? <LightThemeIcon className="text-body" /> : <DarkThemeIcon className="text-body" />}
     </Button>
   );
 }

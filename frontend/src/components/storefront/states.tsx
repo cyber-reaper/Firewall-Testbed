@@ -1,3 +1,5 @@
+"use client";
+
 import * as React from "react";
 
 import { Button } from "@/components/ui/button";
@@ -109,12 +111,35 @@ export function ErrorNotice({
   );
 }
 
-/** A one-line inline error under a form, for the `{"detail": ...}` a mutation came back with. */
+/** The one-line error under a form, for the `{"detail": …}` a mutation came back with.
+ *
+ *  Every 4xx on this API is a single `detail` string (spec section 3), so there is one message
+ *  per form rather than a per-field map, and this is where it goes.
+ *
+ *  It takes focus when it appears. `role="alert"` announces the text, which is half of what
+ *  somebody needs: after submitting with the keyboard they are still on the submit button, and
+ *  the thing to fix is above them with nothing pointing at it. `tabIndex={-1}` makes the message
+ *  focusable programmatically without adding a tab stop to the form for everyone else.
+ */
 export function FormError({ error }: { error: unknown }) {
-  if (!error) return null;
+  const ref = React.useRef<HTMLParagraphElement | null>(null);
+  const message = error ? apiErrorMessage(error) : null;
+
+  React.useEffect(() => {
+    // Only on the transition into an error. Re-focusing on every render would fight the reader
+    // for the caret while they are still typing the correction.
+    if (message) ref.current?.focus();
+  }, [message]);
+
+  if (!message) return null;
   return (
-    <p role="alert" className="text-body-sm text-destructive-text">
-      {apiErrorMessage(error)}
+    <p
+      ref={ref}
+      role="alert"
+      tabIndex={-1}
+      className="rounded-control text-body-sm text-destructive-text focus-visible:outline-none"
+    >
+      {message}
     </p>
   );
 }

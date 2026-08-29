@@ -1,5 +1,7 @@
 import * as React from "react";
 
+import { SkipLink } from "./skip-link";
+
 import { SiteFooter } from "./site-footer";
 import { SiteHeader } from "./site-header";
 
@@ -18,8 +20,17 @@ import { SiteHeader } from "./site-header";
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col bg-background">
+      <SkipLink />
       <SiteHeader />
-      <main className="mx-auto w-full max-w-(--container-max) flex-1 px-4 py-8">{children}</main>
+      <main
+        id="main"
+        // -mt-16 pt-16 offsets the sticky header, so an anchor jump does not land the heading
+        // underneath it. scroll-mt would only cover in-page anchors; this covers the skip link
+        // and browser restore as well.
+        className="mx-auto w-full max-w-(--container-max) flex-1 px-4 py-8"
+      >
+        {children}
+      </main>
       <SiteFooter />
     </div>
   );

@@ -63,7 +63,7 @@ export function PromoForm({ cart }: { cart: Cart }) {
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-2 rounded-control border border-success/40 bg-success/8 px-3 py-2">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge tone="success">Applied</Badge>
+            <Badge variant="success">Applied</Badge>
             <span className="font-mono text-body-sm text-foreground">{applied.code}</span>
             <span className="text-caption text-foreground/80">{describePromo(applied)}</span>
           </div>
@@ -102,10 +102,10 @@ export function PromoForm({ cart }: { cart: Cart }) {
             data-testid="promo-input"
             id="promo-code"
             value={code}
-            invalid={applyPromo.isError}
+            aria-invalid={applyPromo.isError}
             aria-describedby={rejection ? "promo-code-error" : undefined}
             onChange={(event) => setCode(event.target.value)}
-            placeholder="Promo code"
+            placeholder="SPRING25"
             className="font-mono uppercase"
           />
         </div>
@@ -115,7 +115,7 @@ export function PromoForm({ cart }: { cart: Cart }) {
           variant="secondary"
           disabled={applyPromo.isPending || !code.trim()}
         >
-          {applyPromo.isPending ? "Checking..." : "Apply"}
+          {applyPromo.isPending ? "Checking…" : "Apply"}
         </Button>
       </form>
 

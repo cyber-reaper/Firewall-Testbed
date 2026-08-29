@@ -97,9 +97,9 @@ CATEGORIES = [
 ]
 
 # (sku, slug, name, category, price, cost, stock, image, description)
-# `image` names a line illustration in frontend/public/products/<image>.svg. The names are
-# the drawn object, not the product, so two coffees can share one drawing if a future SKU
-# does not earn its own.
+# `image` names a photograph in frontend/public/products/<image>.jpg. The names describe the
+# subject rather than the product, so two coffees can share one photograph if a future SKU does
+# not earn its own. Licences and photographers are recorded in that directory's CREDITS.md.
 PRODUCTS = [
     ("NW-CF-001", "house-blend-1kg", "House Blend Coffee 1kg", "coffee",
      "18.50", "7.20", 120, "coffee-bag",

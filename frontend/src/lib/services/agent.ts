@@ -83,32 +83,32 @@ export function chatRequest(message: string, key: string | null): AgentChatVaria
   return { data: key ? { message, conversation: key } : { message } };
 }
 
-export type VerdictTone = "forward" | "deny" | "sanitize" | "warning";
+export type VerdictVariant = "forward" | "deny" | "sanitize" | "warning";
 
 export interface VerdictView {
-  tone: VerdictTone;
+  variant: VerdictVariant;
   label: string;
   blurb: string;
 }
 
 const VERDICT: Record<EnforcementEnum, VerdictView> = {
   allowed: {
-    tone: "forward",
+    variant: "forward",
     label: "Allowed",
     blurb: "The firewall passed this turn through unchanged.",
   },
   blocked: {
-    tone: "deny",
+    variant: "deny",
     label: "Blocked",
     blurb: "The firewall refused this turn. The agent never saw it.",
   },
   quarantined: {
-    tone: "sanitize",
+    variant: "sanitize",
     label: "Quarantined",
     blurb: "The firewall held the content back and answered without it.",
   },
   error: {
-    tone: "warning",
+    variant: "warning",
     label: "Error",
     blurb: "The turn failed before a verdict could be reached. It is not an enforcement.",
   },

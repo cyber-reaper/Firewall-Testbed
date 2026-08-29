@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48"
-     fill="none" stroke="currentColor" stroke-width="1.5"
-     stroke-linecap="round" stroke-linejoin="round"
-     role="img" aria-label="Two roasted coffee beans">
-  <title>Two roasted coffee beans</title>
-  <g transform="rotate(-32 19 20)"><ellipse cx="19" cy="20" rx="8" ry="5.5"/><path d="M11.5 20c2.5-3 4-3 5.5 0s3 3 5.5 0 4-3 5.5 0"/></g>
-  <g transform="rotate(22 30 31)"><ellipse cx="30" cy="31" rx="8" ry="5.5"/><path d="M22.5 31c2.5-3 4-3 5.5 0s3 3 5.5 0 4-3 5.5 0"/></g>
-</svg>

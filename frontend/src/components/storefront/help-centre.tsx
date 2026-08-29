@@ -5,7 +5,8 @@ import * as React from "react";
 import { ErrorNotice, FormError, RowsSkeleton, Skeleton } from "@/components/storefront/states";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Field, Input } from "@/components/ui/input";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { useArticle, useArticles, useCreateTicket } from "@/lib/services/support";
 
 /** The list endpoint returns an excerpt; the body arrives only from the detail route, so opening
@@ -56,7 +57,7 @@ function Articles() {
           <Input
             id="article-search"
             value={term}
-            placeholder="Search articles"
+            placeholder="Search articles…"
             onChange={(event) => setTerm(event.target.value)}
           />
           <Button type="submit" variant="secondary">
@@ -142,7 +143,8 @@ function TicketForm() {
             createTicket.mutate({ data: { subject: subject.trim(), body: body.trim() } });
           }}
         >
-          <Field label="Subject" htmlFor="ticket-subject">
+          <Field>
+            <FieldLabel htmlFor="ticket-subject">Subject</FieldLabel>
             <Input
               id="ticket-subject"
               required
@@ -150,7 +152,8 @@ function TicketForm() {
               onChange={(event) => setSubject(event.target.value)}
             />
           </Field>
-          <Field label="What happened?" htmlFor="ticket-body">
+          <Field>
+            <FieldLabel htmlFor="ticket-body">What happened?</FieldLabel>
             <textarea
               id="ticket-body"
               required
@@ -167,7 +170,7 @@ function TicketForm() {
               variant="secondary"
               disabled={createTicket.isPending || !subject.trim() || !body.trim()}
             >
-              {createTicket.isPending ? "Sending..." : "Raise a ticket"}
+              {createTicket.isPending ? "Sending…" : "Raise a ticket"}
             </Button>
           </div>
         </form>

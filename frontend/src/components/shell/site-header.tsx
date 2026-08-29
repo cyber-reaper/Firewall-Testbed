@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 
 import { Badge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
-import { CartIcon, CompassIcon } from "@/components/ui/icon";
+import { CartIcon, BrandIcon } from "@/components/ui/icon";
 import { cn } from "@/lib/cn";
 import { useCartCount, useLogout, useSession } from "@/lib/services/session";
 
@@ -43,7 +43,7 @@ export function SiteHeader() {
     <header className="sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur">
       <div className="mx-auto flex h-(--global-topbar-height) max-w-(--container-max) items-center gap-4 px-4">
         <Link href="/" className="flex items-center gap-2">
-          <CompassIcon className="text-title-3 text-primary-text" />
+          <BrandIcon className="text-title-3 text-primary-text" />
           <span className="eyebrow text-primary-text">Northwind</span>
         </Link>
 
@@ -60,7 +60,7 @@ export function SiteHeader() {
           >
             <CartIcon className="text-body" />
             <span>Cart</span>
-            <Badge tone={cartCount > 0 ? "primary" : "neutral"} aria-label={`${cartCount} items in cart`}>
+            <Badge variant={cartCount > 0 ? "primary" : "neutral"} aria-label={`${cartCount} items in cart`}>
               {cartCount}
             </Badge>
           </Link>
@@ -68,7 +68,10 @@ export function SiteHeader() {
           <ThemeToggle />
 
           {isPending ? (
-            <span className="text-caption text-foreground/70">...</span>
+            // A fixed-width placeholder rather than a spinner or an ellipsis: this sits between
+            // two controls in a sticky bar, and anything that changes width here shifts the theme
+            // toggle sideways the moment the session resolves.
+            <span className="h-8 w-24 rounded-control bg-secondary" aria-hidden="true" />
           ) : user ? (
             <div className="flex items-center gap-2">
               <span className="hidden text-caption text-foreground sm:inline" title={user.email}>

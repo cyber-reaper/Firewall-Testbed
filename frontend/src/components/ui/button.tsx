@@ -1,93 +1,93 @@
-import Link, { type LinkProps } from "next/link";
-import * as React from "react";
+import Link, { type LinkProps } from "next/link"
+import * as React from "react"
+import { cva, type VariantProps } from "class-variance-authority"
+import { Slot } from "radix-ui"
 
-import { cn } from "@/lib/cn";
+import { cn } from "@/lib/cn"
 
-/** Every colour, radius and shadow below is a token var (`bg-primary`, `rounded-control`,
- *  `shadow-btn`), never a literal. That is what lets `data-product="ai-firewall"` on the shell
- *  repaint the whole surface by rebinding `--primary`. */
-const VARIANTS = {
-  primary:
-    "bg-primary text-primary-foreground shadow-btn hover:shadow-btn-hover hover:brightness-[1.06]",
-  secondary: "bg-secondary text-secondary-foreground hover:bg-accent",
-  outline: "border border-border-strong bg-card text-foreground hover:bg-accent",
-  ghost: "text-foreground hover:bg-accent",
-  destructive: "bg-destructive text-destructive-foreground hover:brightness-[1.06]",
-} as const;
+const buttonVariants = cva(
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-control text-body-sm font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow,opacity] outline-none focus-visible:border-ring disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  {
+    variants: {
+      variant: {
+        default: "bg-primary text-primary-foreground hover:bg-primary/90",
+        destructive:
+          "bg-destructive text-white hover:bg-destructive/90 dark:bg-destructive/60",
+        outline:
+          "border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
+        secondary:
+          "bg-secondary text-secondary-foreground hover:bg-secondary/80",
+        ghost:
+          "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50",
+        link: "text-primary underline-offset-4 hover:underline",
+      },
+      size: {
+        default: "h-9 px-4 py-2 has-[>svg]:px-3",
+        xs: "h-6 gap-1 rounded-control px-2 text-caption has-[>svg]:px-1.5 [&_svg:not([class*='size-'])]:size-3",
+        sm: "h-8 gap-1.5 rounded-control px-3 has-[>svg]:px-2.5",
+        lg: "h-10 rounded-control px-6 has-[>svg]:px-4",
+        icon: "size-9",
+        "icon-xs": "size-6 rounded-control [&_svg:not([class*='size-'])]:size-3",
+        "icon-sm": "size-8",
+        "icon-lg": "size-10",
+      },
+    },
+    defaultVariants: {
+      variant: "default",
+      size: "default",
+    },
+  }
+)
 
-const SIZES = {
-  sm: "h-8 px-3 text-body-sm gap-1.5",
-  md: "h-10 px-4 text-body gap-2",
-  lg: "h-12 px-6 text-body gap-2",
-  icon: "h-9 w-9 justify-center",
-} as const;
+function Button({
+  className,
+  variant = "default",
+  size = "default",
+  asChild = false,
+  ...props
+}: React.ComponentProps<"button"> &
+  VariantProps<typeof buttonVariants> & {
+    asChild?: boolean
+  }) {
+  const Comp = asChild ? Slot.Root : "button"
 
-export type ButtonVariant = keyof typeof VARIANTS;
-export type ButtonSize = keyof typeof SIZES;
-
-/** The button *look*, detached from the button *element*.
- *
- *  It is split out so that a control which navigates can wear the same skin without also being a
- *  `<button>`. The storefront previously wrote `<Link href="..."><Button>Sign in</Button></Link>` in
- *  thirteen places, which renders `<a><button>`: invalid HTML (interactive content nested inside
- *  an anchor), two focus stops for one control, and, because both elements take their accessible
- *  name from the same text, a duplicate name, so an assistive user hears "Sign in link, Sign in
- *  button". It also broke `getByRole("button", { name })` for the E2E suite: the header's
- *  "Create account" nav control and the register form's real submit answered the same query, and
- *  the first match in DOM order was the header, so the suite clicked the wrong one.
- *
- *  Anything that navigates is now a single `<a>` (`ButtonLink`); anything that acts is a single
- *  `<button>` (`Button`). One element, one role, one accessible name.
- */
-export function buttonClasses(
-  variant: ButtonVariant = "primary",
-  size: ButtonSize = "md",
-  className?: string,
-): string {
-  return cn(
-    "inline-flex items-center rounded-control font-medium",
-    "transition-[background-color,box-shadow,filter] duration-150 ease-out-brand",
-    "focus-visible:outline-none focus-visible:shadow-[var(--focus-ring)]",
-    "disabled:pointer-events-none disabled:opacity-50",
-    VARIANTS[variant],
-    SIZES[size],
-    className,
-  );
-}
-
-export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: ButtonVariant;
-  size?: ButtonSize;
-}
-
-export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { className, variant = "primary", size = "md", type = "button", ...props },
-  ref,
-) {
   return (
-    <button ref={ref} type={type} className={buttonClasses(variant, size, className)} {...props} />
-  );
-});
+    <Comp
+      data-slot="button"
+      data-variant={variant}
+      data-size={size}
+      className={cn(buttonVariants({ variant, size, className }))}
+      {...props}
+    />
+  )
+}
 
+/** A control that NAVIGATES, wearing the button skin.
+ *
+ *  `<Link><Button/></Link>` renders `<a><button>`: interactive content nested inside an anchor,
+ *  which is invalid HTML, two focus stops for one control, and one accessible name announced
+ *  twice, so an assistive user hears "Sign in link, Sign in button". It also broke the E2E
+ *  suite's `getByRole("button", { name })`, because the header's navigation control and a form's
+ *  real submit answered the same query and DOM order decided which one got clicked.
+ *
+ *  This is `asChild` with the composition fixed in place, so no call site can reintroduce the
+ *  nesting. The element stays an `<a>` and keeps the anchor's own role: a control that navigates
+ *  is a link, and calling it a button in the accessibility tree misreports what Enter does.
+ */
 export interface ButtonLinkProps
   extends LinkProps,
-    Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, keyof LinkProps> {
-  variant?: ButtonVariant;
-  size?: ButtonSize;
-  className?: string;
-  children?: React.ReactNode;
+    Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, keyof LinkProps>,
+    VariantProps<typeof buttonVariants> {
+  className?: string
+  children?: React.ReactNode
 }
 
-/** A link that looks like a button. `role` stays the anchor's own, because a control that navigates is a
- *  link, and calling it a button in the accessibility tree would be lying to the screen reader
- *  about what Enter does. */
-export const ButtonLink = React.forwardRef<HTMLAnchorElement, ButtonLinkProps>(function ButtonLink(
-  { className, variant = "primary", size = "md", children, ...props },
-  ref,
-) {
+function ButtonLink({ className, variant, size, children, ...props }: ButtonLinkProps) {
   return (
-    <Link ref={ref} className={buttonClasses(variant, size, className)} {...props}>
-      {children}
-    </Link>
-  );
-});
+    <Button asChild variant={variant} size={size} className={className}>
+      <Link {...props}>{children}</Link>
+    </Button>
+  )
+}
+
+export { Button, ButtonLink, buttonVariants }

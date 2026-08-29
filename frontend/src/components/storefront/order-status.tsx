@@ -3,5 +3,5 @@ import { orderStatusView, type OrderStatusEnum } from "@/lib/services/orders";
 
 export function OrderStatusBadge({ status }: { status: OrderStatusEnum }) {
   const view = orderStatusView(status);
-  return <Badge tone={view.tone}>{view.label}</Badge>;
+  return <Badge variant={view.variant}>{view.label}</Badge>;
 }

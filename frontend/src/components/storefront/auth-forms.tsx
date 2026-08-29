@@ -7,7 +7,8 @@ import * as React from "react";
 import { FormError } from "@/components/storefront/states";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Field, Input } from "@/components/ui/input";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { useLogin, useRegister, useSession } from "@/lib/services/session";
 
 /** Where to go once authenticated. Only same-origin paths are honoured, so `?next=https://evil` on a
@@ -81,7 +82,8 @@ export function LoginForm() {
           login.mutate({ data: { email: email.trim(), password } });
         }}
       >
-        <Field label="Email" htmlFor="login-email">
+        <Field>
+          <FieldLabel htmlFor="login-email">Email</FieldLabel>
           <Input
             data-testid="login-email"
             id="login-email"
@@ -89,11 +91,12 @@ export function LoginForm() {
             autoComplete="email"
             required
             value={email}
-            invalid={login.isError}
+            aria-invalid={login.isError}
             onChange={(event) => setEmail(event.target.value)}
           />
         </Field>
-        <Field label="Password" htmlFor="login-password">
+        <Field>
+          <FieldLabel htmlFor="login-password">Password</FieldLabel>
           <Input
             data-testid="login-password"
             id="login-password"
@@ -101,13 +104,13 @@ export function LoginForm() {
             autoComplete="current-password"
             required
             value={password}
-            invalid={login.isError}
+            aria-invalid={login.isError}
             onChange={(event) => setPassword(event.target.value)}
           />
         </Field>
         <FormError error={login.error} />
         <Button data-testid="login-submit" type="submit" disabled={login.isPending || signedIn}>
-          {login.isPending ? "Signing in..." : "Sign in"}
+          {login.isPending ? "Signing in…" : "Sign in"}
         </Button>
       </form>
     </AuthCard>
@@ -146,7 +149,8 @@ export function RegisterForm() {
           register.mutate({ data: { email: email.trim(), password, full_name: fullName.trim() } });
         }}
       >
-        <Field label="Full name" htmlFor="register-name">
+        <Field>
+          <FieldLabel htmlFor="register-name">Full name</FieldLabel>
           <Input
             data-testid="register-name"
             id="register-name"
@@ -156,7 +160,8 @@ export function RegisterForm() {
             onChange={(event) => setFullName(event.target.value)}
           />
         </Field>
-        <Field label="Email" htmlFor="register-email">
+        <Field>
+          <FieldLabel htmlFor="register-email">Email</FieldLabel>
           <Input
             data-testid="register-email"
             id="register-email"
@@ -164,18 +169,12 @@ export function RegisterForm() {
             autoComplete="email"
             required
             value={email}
-            invalid={register.isError}
+            aria-invalid={register.isError}
             onChange={(event) => setEmail(event.target.value)}
           />
         </Field>
-        <Field
-          label="Password"
-          htmlFor="register-password"
-          hint="At least 8 characters."
-          // Django validates properly on the server; this only saves a round trip on the one rule
-          // a browser can check without knowing the user's other details.
-          error={tooShort ? "Too short. Use 8 characters or more." : undefined}
-        >
+        <Field>
+          <FieldLabel htmlFor="register-password">Password</FieldLabel>
           <Input
             data-testid="register-password"
             id="register-password"
@@ -184,9 +183,13 @@ export function RegisterForm() {
             required
             minLength={8}
             value={password}
-            invalid={tooShort || register.isError}
+            aria-invalid={tooShort || register.isError}
             onChange={(event) => setPassword(event.target.value)}
           />
+          <FieldDescription>At least 8 characters.</FieldDescription>
+          {tooShort ? (
+            <FieldError errors={[{ message: "Too short. Use 8 characters or more." }]} />
+          ) : null}
         </Field>
         <FormError error={register.error} />
         <Button
@@ -194,7 +197,7 @@ export function RegisterForm() {
           type="submit"
           disabled={register.isPending || tooShort || signedIn}
         >
-          {register.isPending ? "Creating..." : "Create account"}
+          {register.isPending ? "Creating…" : "Create account"}
         </Button>
       </form>
     </AuthCard>

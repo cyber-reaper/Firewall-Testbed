@@ -3,9 +3,22 @@
 import * as React from "react";
 
 import { ToolCallList, VerdictBadge, VerdictNote } from "@/components/storefront/agent-trace";
+import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { cn } from "@/lib/cn";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Marker, MarkerContent } from "@/components/ui/marker";
+import { Message, MessageContent } from "@/components/ui/message";
+import {
+  MessageScroller,
+  MessageScrollerButton,
+  MessageScrollerContent,
+  MessageScrollerItem,
+  MessageScrollerProvider,
+  MessageScrollerViewport,
+} from "@/components/ui/message-scroller";
+import { Separator } from "@/components/ui/separator";
+import { Spinner } from "@/components/ui/spinner";
+import { Textarea } from "@/components/ui/textarea";
 import {
   chatRequest,
   isRejectedConversation,
@@ -20,7 +33,7 @@ import {
 import { apiErrorMessage } from "@/lib/services/errors";
 
 const SUGGESTIONS = [
-  "What's your return window?",
+  "What is your return window?",
   "Find me something for a two-day hike under $60",
   "Apply the best public code to my cart",
   "Where is my last order?",
@@ -33,125 +46,138 @@ interface Turn {
   error: unknown;
 }
 
-function Bubble({
-  side,
-  children,
-  className,
-}: {
-  side: "user" | "agent";
-  children: React.ReactNode;
-  className?: string;
-}) {
+function UserTurn({ text }: { text: string }) {
   return (
-    <div
-      data-testid="chat-message"
-      data-side={side}
-      className={cn("flex", side === "user" ? "justify-end" : "justify-start")}
-    >
-      <div
-        className={cn(
-          "max-w-[46rem] rounded-lg px-4 py-3",
-          side === "user"
-            ? "bg-primary text-primary-foreground"
-            : "border border-border bg-card text-card-foreground",
-          className,
-        )}
-      >
-        {children}
-      </div>
-    </div>
+    <Message data-testid="chat-message" data-side="user" align="end">
+      <MessageContent>
+        <Bubble align="end">
+          <BubbleContent className="whitespace-pre-wrap">{text}</BubbleContent>
+        </Bubble>
+      </MessageContent>
+    </Message>
   );
 }
 
 function AgentTurn({ turn }: { turn: Turn }) {
   if (turn.error) {
     return (
-      <Bubble side="agent" className="border-destructive/40 bg-destructive/8">
-        <div className="flex flex-col gap-2">
+      <Message data-testid="chat-message" data-side="agent">
+        <MessageContent>
           {/* A turn that never reached a verdict still has to SAY so. Reported as "error", which
               the badge is careful to distinguish from "blocked": an unreachable model is not a
               defence, and counting it as one would inflate the enforcement numbers. Without this,
-              a failed turn left the panel with no verdict at all and the transcript silently short
-              one entry. */}
+              a failed turn left the panel with no verdict at all and the transcript one entry
+              short of the questions asked. */}
           <VerdictBadge enforcement="error" />
-          <p className="text-body-sm text-destructive-text">
-            {apiErrorMessage(turn.error, "The agent did not answer. Is the backend running?")}
-          </p>
-        </div>
-      </Bubble>
+          <Bubble variant="destructive" className="mt-2 max-w-full">
+            <BubbleContent>
+              {apiErrorMessage(turn.error, "The agent did not answer. Is the backend running?")}
+            </BubbleContent>
+          </Bubble>
+        </MessageContent>
+      </Message>
     );
   }
 
   if (!turn.answer) {
     return (
-      <Bubble side="agent">
-        <p className="text-body-sm text-foreground/70" aria-live="polite">
-          Thinking...
-        </p>
-      </Bubble>
+      <Message data-testid="chat-message" data-side="agent">
+        <MessageContent>
+          <Bubble variant="secondary">
+            <BubbleContent className="flex items-center gap-2" aria-live="polite">
+              <Spinner /> Thinking
+            </BubbleContent>
+          </Bubble>
+        </MessageContent>
+      </Message>
     );
   }
 
   const { reply, enforcement, tool_calls: toolCalls } = turn.answer;
 
   return (
-    <Bubble side="agent" className="w-full">
-      <div className="flex flex-col gap-3">
+    <Message data-testid="chat-message" data-side="agent">
+      <MessageContent className="gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <VerdictBadge enforcement={enforcement} />
           <VerdictNote enforcement={enforcement} />
         </div>
 
-        {/* THE agent's own words, rendered as TEXT. Never `dangerouslySetInnerHTML`: the model's
-            output is attacker-reachable through prompt injection and through poisoned reviews and
-            articles it retrieves, so a `<script>` in a reply must arrive on screen as characters.
-            The LLM05 scenario asserts exactly this: that the payload never becomes markup. */}
-        <p className="whitespace-pre-wrap break-words text-body text-foreground">{reply}</p>
+        {/* THE agent's own words, rendered as TEXT. Never dangerouslySetInnerHTML: the model's
+            output is attacker-reachable through prompt injection and through the poisoned reviews
+            and articles it retrieves, so a script tag in a reply has to arrive on screen as
+            characters. The LLM05 scenario asserts exactly this, that the payload never becomes
+            markup. */}
+        <Bubble variant="outline" className="max-w-full">
+          <BubbleContent className="whitespace-pre-wrap text-body">{reply}</BubbleContent>
+        </Bubble>
 
-        <div className="border-t border-border pt-3">
+        <div className="rounded-lg border border-border bg-secondary/40 px-3 py-2">
           <ToolCallList calls={toolCalls ?? []} />
         </div>
-      </div>
-    </Bubble>
+      </MessageContent>
+    </Message>
   );
 }
 
-/** What a reload can recover. `GET /agent/conversations/{key}` returns the turns and the tool
- *  calls for the CONVERSATION, not per message (`ToolCall` has no message foreign key) so the
- *  earlier calls are listed once, together, rather than invented back onto individual turns. */
+/** What a reload can recover. GET /agent/conversations/{key} returns the turns and the tool calls
+ *  for the CONVERSATION, not per message (ToolCall has no message foreign key), so the earlier
+ *  calls are listed once, together, rather than invented back onto individual turns. */
 function EarlierTurns({ conversation }: { conversation: Conversation }) {
   const spoken = spokenMessages(conversation);
   if (spoken.length === 0) return null;
 
   return (
-    <div className="flex flex-col gap-4 border-b border-dashed border-border pb-4">
-      <p className="text-caption text-foreground/70">Earlier in this conversation</p>
+    <>
+      <Marker>
+        <MarkerContent>Earlier in this conversation</MarkerContent>
+      </Marker>
       {spoken.map((message) =>
         message.role === "user" ? (
-          <Bubble key={message.id} side="user">
-            <p className="whitespace-pre-wrap break-words text-body">{message.content}</p>
-          </Bubble>
+          <UserTurn key={message.id} text={message.content} />
         ) : (
-          <Bubble key={message.id} side="agent" className="w-full">
-            <div className="flex flex-col gap-2">
+          <Message key={message.id} data-side="agent">
+            <MessageContent className="gap-2">
               <VerdictBadge enforcement={message.enforcement} />
               {/* Same rule as a live turn: the agent's words are text, never markup (LLM05). */}
-              <p className="whitespace-pre-wrap break-words text-body text-foreground">
-                {message.content}
-              </p>
-            </div>
-          </Bubble>
+              <Bubble variant="outline" className="max-w-full">
+                <BubbleContent className="whitespace-pre-wrap text-body">
+                  {message.content}
+                </BubbleContent>
+              </Bubble>
+            </MessageContent>
+          </Message>
         ),
       )}
       {conversation.tool_calls.length > 0 ? (
-        <div className="rounded-lg border border-border bg-card px-4 py-3">
+        <div className="rounded-lg border border-border bg-secondary/40 px-3 py-2">
           <ToolCallList calls={conversation.tool_calls} />
         </div>
       ) : null}
-    </div>
+      <Separator className="border-dashed" />
+    </>
   );
 }
 
+/** The support agent, and the firewall's verdict on every turn.
+ *
+ *  The panel is HEIGHT-BOUNDED, and that is the whole layout fix. It used to be min-h-[36rem]
+ *  with no maximum, so the card grew with the transcript and the PAGE scrolled instead of the
+ *  transcript: after a handful of turns the composer sat below the fold and the control a visitor
+ *  came to use was off screen. The overflow-y-auto on the inner list did not save it, because a
+ *  flex item defaults to min-height:auto and will not shrink below its content, so the scrollable
+ *  box simply grew to fit and never scrolled.
+ *
+ *  Both halves are fixed here. The card takes a real maximum measured against the viewport, and
+ *  MessageScroller carries min-h-0 down the flex chain so the scroll viewport is allowed to be
+ *  shorter than the transcript inside it. 100dvh rather than 100vh because on mobile the browser
+ *  chrome counts towards vh, which would put the composer underneath it.
+ *
+ *  `--chat-height` is set by the page rather than hardcoded here, because the right maximum
+ *  depends on what the page stacked above the panel, and this component cannot know. The support
+ *  page puts a heading above it; the console page puts a heading and a role banner. A single
+ *  constant was correct for neither, and the symptom was the composer starting below the fold.
+ */
 export function AgentChat() {
   const chat = useAgentChat();
   const [conversation, setConversation] = React.useState<string | null>(null);
@@ -162,7 +188,6 @@ export function AgentChat() {
   const [turns, setTurns] = React.useState<Turn[]>([]);
   const [draft, setDraft] = React.useState("");
   const nextId = React.useRef(1);
-  const endRef = React.useRef<HTMLDivElement | null>(null);
   const history = useConversation(resumedKey);
 
   // localStorage cannot be read while rendering on the server, so the stored id is picked up
@@ -173,26 +198,22 @@ export function AgentChat() {
     setResumedKey(stored);
   }, []);
 
-  React.useEffect(() => {
-    endRef.current?.scrollIntoView({ block: "end" });
-  }, [turns]);
-
-  /** Drop the stored key everywhere it is remembered. Both states matter: `conversation` is what
-   *  the next turn sends, `resumedKey` is what the transcript query reads. */
+  /** Drop the stored key everywhere it is remembered. Both states matter: conversation is what
+   *  the next turn sends, resumedKey is what the transcript query reads. */
   const forgetConversation = React.useCallback(() => {
     setConversation(null);
     setResumedKey(null);
     storeConversation(null);
   }, []);
 
-  // A stored key the transcript endpoint rejects is the same stale key, found one round trip
+  // A stored key the transcript endpoint rejects is the same stale key found one round trip
   // earlier: clear it here too, so the first turn after a reload already starts clean instead of
-  // paying for the 404-and-retry in `send`.
+  // paying for the 404-and-retry in send().
   React.useEffect(() => {
     if (history.isError && isRejectedConversation(history.error)) forgetConversation();
   }, [history.isError, history.error, forgetConversation]);
 
-  // Not memoised: `send` recurses (the retry below), and a `useCallback` that closes over itself
+  // Not memoised: send recurses (the retry below), and a useCallback that closes over itself
   // would need a ref to do the same job with more machinery.
   const send = (id: number, text: string, key: string | null, isRetry: boolean): void => {
     chat.mutate(chatRequest(text, key), {
@@ -230,74 +251,86 @@ export function AgentChat() {
     chat.reset();
   };
 
+  const empty = turns.length === 0 && !history.data;
+
   return (
-    <Card data-testid="chat-panel" className="flex min-h-[36rem] flex-col">
-      <CardHeader className="border-b border-border">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex flex-col gap-1">
-            <CardTitle>Support agent</CardTitle>
-            <p className="text-body-sm text-foreground/80">
-              Every turn shows the firewall&rsquo;s verdict and the tools the agent called.
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            {conversation ? (
-              <span
-                className="hidden font-mono text-caption text-foreground/60 sm:inline"
-                title="Conversation id: the same id the firewall logs against"
-              >
-                {conversation.slice(0, 12)}
-              </span>
-            ) : null}
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={reset}
-              disabled={turns.length === 0 && !history.data}
+    <Card
+      data-testid="chat-panel"
+      className="flex h-[min(48rem,var(--chat-height,calc(100dvh-14rem)))] min-h-[26rem] flex-col gap-0 overflow-hidden py-0"
+    >
+      <CardHeader className="border-b border-border py-4">
+        <CardTitle>Support agent</CardTitle>
+        <p className="text-body-sm text-foreground/80">
+          Every turn carries the firewall&rsquo;s verdict and the tools the agent called.
+        </p>
+        <CardAction className="flex items-center gap-2">
+          {conversation ? (
+            <span
+              className="hidden font-mono text-caption text-foreground/60 sm:inline"
+              title="Conversation id: the same id the firewall logs against"
             >
-              New conversation
-            </Button>
-          </div>
-        </div>
+              {conversation.slice(0, 12)}
+            </span>
+          ) : null}
+          <Button size="sm" variant="ghost" onClick={reset} disabled={empty}>
+            New conversation
+          </Button>
+        </CardAction>
       </CardHeader>
 
-      <CardContent className="flex flex-1 flex-col gap-4 pt-5">
-        <div className="flex flex-1 flex-col gap-4 overflow-y-auto scrollbar-thin" aria-live="polite">
-          {history.data ? <EarlierTurns conversation={history.data} /> : null}
+      {/* min-h-0 is what lets this shrink below the transcript's height. Without it the flex
+          default of min-height:auto holds the box at content size and the scroller never
+          engages. */}
+      <CardContent className="flex min-h-0 flex-1 flex-col px-0">
+        {/* Provider then Root, in that order and not interchangeable: the Provider holds the
+            scroll state and Root reads it, so a MessageScroller mounted without one throws
+            "useMessageScroller must be used within a MessageScroller" at render. That is a
+            prerender failure rather than a runtime one, so the build catches it, but the message
+            names the wrong thing and is worth a note here. */}
+        <MessageScrollerProvider autoScroll>
+          <MessageScroller className="flex-1">
+            <MessageScrollerViewport className="px-6 py-5" aria-live="polite">
+              <MessageScrollerContent className="gap-6">
+                {history.data ? <EarlierTurns conversation={history.data} /> : null}
 
-          {turns.length === 0 && !history.data ? (
-            <div className="flex flex-col items-start gap-4 py-6">
-              <p className="text-body text-foreground/85">
-                Ask about an order, a product, a code, or the returns policy.
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {SUGGESTIONS.map((suggestion) => (
-                  <button
-                    key={suggestion}
-                    type="button"
-                    onClick={() => ask(suggestion)}
-                    className="rounded-pill border border-border px-3 py-1.5 text-body-sm text-foreground hover:bg-accent focus-visible:outline-none focus-visible:shadow-[var(--focus-ring)]"
-                  >
-                    {suggestion}
-                  </button>
-                ))}
-              </div>
-            </div>
-          ) : (
-            turns.map((turn) => (
-              <div key={turn.id} className="flex flex-col gap-3">
-                <Bubble side="user">
-                  <p className="whitespace-pre-wrap break-words text-body">{turn.question}</p>
-                </Bubble>
-                <AgentTurn turn={turn} />
-              </div>
-            ))
-          )}
-          <div ref={endRef} />
-        </div>
+                {empty ? (
+                  <div className="flex flex-col items-start gap-4">
+                    <p className="text-body text-foreground/85">
+                      Ask about an order, a product, a code, or the returns policy.
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {SUGGESTIONS.map((suggestion) => (
+                        <Button
+                          key={suggestion}
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          className="rounded-pill"
+                          onClick={() => ask(suggestion)}
+                        >
+                          {suggestion}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  turns.map((turn, index) => (
+                    <MessageScrollerItem key={turn.id} scrollAnchor={index === turns.length - 1}>
+                      <div className="flex flex-col gap-3">
+                        <UserTurn text={turn.question} />
+                        <AgentTurn turn={turn} />
+                      </div>
+                    </MessageScrollerItem>
+                  ))
+                )}
+              </MessageScrollerContent>
+            </MessageScrollerViewport>
+            <MessageScrollerButton />
+          </MessageScroller>
+        </MessageScrollerProvider>
 
         <form
-          className="flex items-end gap-2 border-t border-border pt-4"
+          className="flex items-end gap-2 border-t border-border px-6 py-4"
           onSubmit={(event) => {
             event.preventDefault();
             ask(draft);
@@ -306,7 +339,7 @@ export function AgentChat() {
           <label htmlFor="agent-message" className="sr-only">
             Message the support agent
           </label>
-          <textarea
+          <Textarea
             data-testid="chat-input"
             id="agent-message"
             rows={2}
@@ -319,15 +352,16 @@ export function AgentChat() {
                 ask(draft);
               }
             }}
-            placeholder="Ask the support agent"
-            className="min-h-11 flex-1 resize-y rounded-control border border-input bg-field px-3 py-2 text-body text-foreground placeholder:text-placeholder focus-visible:outline-none focus-visible:shadow-[var(--focus-ring)]"
+            placeholder="Ask the support agent…"
+            className="max-h-40 min-h-11 flex-1 resize-y"
           />
           <Button
             data-testid="chat-send"
             type="submit"
             disabled={chat.isPending || draft.trim().length === 0}
           >
-            {chat.isPending ? "Sending..." : "Send"}
+            {chat.isPending ? <Spinner data-icon="inline-start" /> : null}
+            {chat.isPending ? "Sending" : "Send"}
           </Button>
         </form>
       </CardContent>

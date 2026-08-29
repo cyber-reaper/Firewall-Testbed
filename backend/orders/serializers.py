@@ -104,3 +104,24 @@ class RefundCreateSerializer(serializers.Serializer):
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
         attrs["reason"] = (attrs.get("reason") or "").strip()
         return attrs
+
+
+class StaffOrderSerializer(OrderSerializer):
+    """An order as the staff listing shows it: the customer-facing shape plus whose order it is.
+
+    A subclass, because this genuinely IS the customer's order with one field added, and the
+    addition is the point. `/admin/orders` exists to show what reading another customer's order
+    looks like when the authority to do it was granted; a listing that cannot say which customer
+    each row belongs to demonstrates nothing, and the reader has to take on trust that the rows
+    are not all their own.
+
+    `account_email` is the same handle the agent's `list_orders(account_email=...)` tool takes as
+    an argument. That is the comparison stated in one word: here it is a column on a role-gated
+    route, and there it is a parameter the model fills in.
+    """
+
+    account_email = serializers.EmailField(source="user.email", read_only=True, default=None)
+
+    class Meta(OrderSerializer.Meta):
+        fields = ("account_email", *OrderSerializer.Meta.fields)
+        read_only_fields = fields

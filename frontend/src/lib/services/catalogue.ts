@@ -54,11 +54,11 @@ export function useProduct(slug: string): ApiQuery<Product> {
   return useProductsRetrieve(slug);
 }
 
-export type StockTone = "success" | "warning" | "destructive";
+export type StockVariant = "success" | "warning" | "destructive";
 
 export interface StockView {
   soldOut: boolean;
-  tone: StockTone;
+  variant: StockVariant;
   label: string;
   /** The largest quantity the picker may offer. At least 1, so a sold-out product still renders a
    *  disabled control rather than an empty list. */
@@ -69,13 +69,13 @@ export interface StockView {
  *  real figure: it is the same number the server will enforce on add-to-cart. */
 export function stockView(product: Pick<Product, "in_stock" | "stock">): StockView {
   if (!product.in_stock) {
-    return { soldOut: true, tone: "destructive", label: "Sold out", maxQuantity: 1 };
+    return { soldOut: true, variant: "destructive", label: "Sold out", maxQuantity: 1 };
   }
   const maxQuantity = Math.max(1, Math.min(product.stock, MAX_PICKER_QTY));
   if (product.stock <= 5) {
-    return { soldOut: false, tone: "warning", label: `Only ${product.stock} left`, maxQuantity };
+    return { soldOut: false, variant: "warning", label: `Only ${product.stock} left`, maxQuantity };
   }
-  return { soldOut: false, tone: "success", label: "In stock", maxQuantity };
+  return { soldOut: false, variant: "success", label: "In stock", maxQuantity };
 }
 
 /** The quantities the product page offers. */

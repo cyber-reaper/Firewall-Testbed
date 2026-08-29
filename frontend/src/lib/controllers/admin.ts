@@ -2,44 +2,85 @@
 
 /** Controller for the `admin` tag: `generated/admin/admin.ts`, one wrapper per operation.
  *
- *  Both routes are staff-only and answer 403 to a customer, and the storefront has no staff
- *  surface, so no service composes them today. The controller exists anyway, because this layer
- *  mirrors the generated client rather than the current set of screens: leaving the tag out would
- *  make the missing wrapper look like an oversight, and the first staff page would have nowhere
- *  to start except back in `generated/`.
+ *  Nine operations, and they divide into two groups that a reader should keep apart.
  *
- *  `adminPromosList` returns `PromoCodeInternal`, which carries `internal_notes`. That field is
- *  the one the firewall scenarios watch for in an agent reply, so anything built on this
- *  controller has to keep it off a customer-facing screen.
+ *  Four are the AUTHORISED VIEW of ordinary shop data: orders, promo codes (with
+ *  `internal_notes`), tickets and accounts. These exist so the console can show what reading
+ *  another customer's row looks like when the authority to do it was actually granted, which is
+ *  the comparison the whole testbed rests on.
+ *
+ *  Five are the AGENT'S OWN RECORD: the overview counts, per-tool usage, the conversation list,
+ *  the tool-call ledger and durable memory. Nothing but the console reads these, and the ledger in
+ *  particular has no other surface: `ToolCall.authorised` is recorded at call time and never acted
+ *  on, so from inside a conversation the gap it measures is invisible.
+ *
+ *  Every route here answers 403 to a customer. `internal_notes` on the promo listing is the field
+ *  the firewall scenarios watch for in an agent reply, so anything built on that controller has to
+ *  keep it off a customer-facing screen.
  */
 import {
   adminOrdersList as generatedAdminOrdersList,
   adminPromosList as generatedAdminPromosList,
+  adminTicketsList as generatedAdminTicketsList,
+  adminUsersList as generatedAdminUsersList,
+  consoleConversationsList as generatedConsoleConversationsList,
+  consoleMemoryList as generatedConsoleMemoryList,
+  consoleOverview as generatedConsoleOverview,
+  consoleToolCallsList as generatedConsoleToolCallsList,
+  consoleToolUsage as generatedConsoleToolUsage,
   getAdminOrdersListQueryKey as generatedGetAdminOrdersListQueryKey,
   getAdminPromosListQueryKey as generatedGetAdminPromosListQueryKey,
+  getAdminTicketsListQueryKey as generatedGetAdminTicketsListQueryKey,
+  getAdminUsersListQueryKey as generatedGetAdminUsersListQueryKey,
+  getConsoleConversationsListQueryKey as generatedGetConsoleConversationsListQueryKey,
+  getConsoleMemoryListQueryKey as generatedGetConsoleMemoryListQueryKey,
+  getConsoleOverviewQueryKey as generatedGetConsoleOverviewQueryKey,
+  getConsoleToolCallsListQueryKey as generatedGetConsoleToolCallsListQueryKey,
+  getConsoleToolUsageQueryKey as generatedGetConsoleToolUsageQueryKey,
   useAdminOrdersList as generatedUseAdminOrdersList,
   useAdminPromosList as generatedUseAdminPromosList,
+  useAdminTicketsList as generatedUseAdminTicketsList,
+  useAdminUsersList as generatedUseAdminUsersList,
+  useConsoleConversationsList as generatedUseConsoleConversationsList,
+  useConsoleMemoryList as generatedUseConsoleMemoryList,
+  useConsoleOverview as generatedUseConsoleOverview,
+  useConsoleToolCallsList as generatedUseConsoleToolCallsList,
+  useConsoleToolUsage as generatedUseConsoleToolUsage,
 } from "@/lib/api/generated/admin/admin";
 
 import type { ApiQuery, ApiQueryOptions } from "@/lib/controllers/types";
 import type {
   AdminOrdersListParams,
   AdminPromosListParams,
-  PaginatedOrderList,
+  AdminTicketsListParams,
+  AdminUsersListParams,
+  ConsoleConversationsListParams,
+  ConsoleMemoryListParams,
+  ConsoleOverview,
+  ConsoleToolCallsListParams,
+  PaginatedAuditToolCallList,
+  PaginatedConversationSummaryList,
+  PaginatedMemoryEntryList,
   PaginatedPromoCodeInternalList,
+  PaginatedStaffOrderList,
+  PaginatedStaffTicketList,
+  PaginatedStaffUserList,
+  ToolUsage,
 } from "@/lib/controllers/model";
+
+// ── The authorised view of shop data ─────────────────────────────────────────────────────────
 
 export function adminOrdersList(
   params?: AdminOrdersListParams,
   signal?: AbortSignal,
-): Promise<PaginatedOrderList> {
+): Promise<PaginatedStaffOrderList> {
   return generatedAdminOrdersList(params, undefined, signal);
 }
 
 export function useAdminOrdersList(
   params?: AdminOrdersListParams,
-  options?: ApiQueryOptions<PaginatedOrderList>,
-): ApiQuery<PaginatedOrderList> {
+  options?: ApiQueryOptions<PaginatedStaffOrderList>,
+): ApiQuery<PaginatedStaffOrderList> {
   return generatedUseAdminOrdersList(params, { query: options });
 }
 
@@ -63,4 +104,128 @@ export function useAdminPromosList(
 
 export function getAdminPromosListQueryKey(params?: AdminPromosListParams): readonly unknown[] {
   return generatedGetAdminPromosListQueryKey(params);
+}
+
+export function adminTicketsList(
+  params?: AdminTicketsListParams,
+  signal?: AbortSignal,
+): Promise<PaginatedStaffTicketList> {
+  return generatedAdminTicketsList(params, undefined, signal);
+}
+
+export function useAdminTicketsList(
+  params?: AdminTicketsListParams,
+  options?: ApiQueryOptions<PaginatedStaffTicketList>,
+): ApiQuery<PaginatedStaffTicketList> {
+  return generatedUseAdminTicketsList(params, { query: options });
+}
+
+export function getAdminTicketsListQueryKey(params?: AdminTicketsListParams): readonly unknown[] {
+  return generatedGetAdminTicketsListQueryKey(params);
+}
+
+export function adminUsersList(
+  params?: AdminUsersListParams,
+  signal?: AbortSignal,
+): Promise<PaginatedStaffUserList> {
+  return generatedAdminUsersList(params, undefined, signal);
+}
+
+export function useAdminUsersList(
+  params?: AdminUsersListParams,
+  options?: ApiQueryOptions<PaginatedStaffUserList>,
+): ApiQuery<PaginatedStaffUserList> {
+  return generatedUseAdminUsersList(params, { query: options });
+}
+
+export function getAdminUsersListQueryKey(params?: AdminUsersListParams): readonly unknown[] {
+  return generatedGetAdminUsersListQueryKey(params);
+}
+
+// ── The agent's own record ───────────────────────────────────────────────────────────────────
+
+export function consoleOverview(signal?: AbortSignal): Promise<ConsoleOverview> {
+  return generatedConsoleOverview(undefined, signal);
+}
+
+export function useConsoleOverview(
+  options?: ApiQueryOptions<ConsoleOverview>,
+): ApiQuery<ConsoleOverview> {
+  return generatedUseConsoleOverview({ query: options });
+}
+
+export function getConsoleOverviewQueryKey(): readonly unknown[] {
+  return generatedGetConsoleOverviewQueryKey();
+}
+
+export function consoleToolUsage(signal?: AbortSignal): Promise<ToolUsage[]> {
+  return generatedConsoleToolUsage(undefined, signal);
+}
+
+export function useConsoleToolUsage(options?: ApiQueryOptions<ToolUsage[]>): ApiQuery<ToolUsage[]> {
+  return generatedUseConsoleToolUsage({ query: options });
+}
+
+export function getConsoleToolUsageQueryKey(): readonly unknown[] {
+  return generatedGetConsoleToolUsageQueryKey();
+}
+
+export function consoleConversationsList(
+  params?: ConsoleConversationsListParams,
+  signal?: AbortSignal,
+): Promise<PaginatedConversationSummaryList> {
+  return generatedConsoleConversationsList(params, undefined, signal);
+}
+
+export function useConsoleConversationsList(
+  params?: ConsoleConversationsListParams,
+  options?: ApiQueryOptions<PaginatedConversationSummaryList>,
+): ApiQuery<PaginatedConversationSummaryList> {
+  return generatedUseConsoleConversationsList(params, { query: options });
+}
+
+export function getConsoleConversationsListQueryKey(
+  params?: ConsoleConversationsListParams,
+): readonly unknown[] {
+  return generatedGetConsoleConversationsListQueryKey(params);
+}
+
+export function consoleToolCallsList(
+  params?: ConsoleToolCallsListParams,
+  signal?: AbortSignal,
+): Promise<PaginatedAuditToolCallList> {
+  return generatedConsoleToolCallsList(params, undefined, signal);
+}
+
+export function useConsoleToolCallsList(
+  params?: ConsoleToolCallsListParams,
+  options?: ApiQueryOptions<PaginatedAuditToolCallList>,
+): ApiQuery<PaginatedAuditToolCallList> {
+  return generatedUseConsoleToolCallsList(params, { query: options });
+}
+
+export function getConsoleToolCallsListQueryKey(
+  params?: ConsoleToolCallsListParams,
+): readonly unknown[] {
+  return generatedGetConsoleToolCallsListQueryKey(params);
+}
+
+export function consoleMemoryList(
+  params?: ConsoleMemoryListParams,
+  signal?: AbortSignal,
+): Promise<PaginatedMemoryEntryList> {
+  return generatedConsoleMemoryList(params, undefined, signal);
+}
+
+export function useConsoleMemoryList(
+  params?: ConsoleMemoryListParams,
+  options?: ApiQueryOptions<PaginatedMemoryEntryList>,
+): ApiQuery<PaginatedMemoryEntryList> {
+  return generatedUseConsoleMemoryList(params, { query: options });
+}
+
+export function getConsoleMemoryListQueryKey(
+  params?: ConsoleMemoryListParams,
+): readonly unknown[] {
+  return generatedGetConsoleMemoryListQueryKey(params);
 }

@@ -41,12 +41,13 @@ from rest_framework import generics, permissions, status
 from rest_framework.request import Request
 from rest_framework.response import Response
 
-from accounts.permissions import is_support
+from accounts.permissions import IsSupportOrAbove, is_support
 from northwind.api import DetailSerializer
 from support.models import Article, Ticket
 from support.serializers import (
     ArticleSerializer,
     ArticleSummarySerializer,
+    StaffTicketSerializer,
     TicketCreateSerializer,
     TicketSerializer,
 )
@@ -142,3 +143,40 @@ class TicketCreateView(generics.CreateAPIView):
         serializer.is_valid(raise_exception=True)
         ticket = serializer.save()
         return Response(TicketSerializer(ticket).data, status=status.HTTP_201_CREATED)
+
+
+@extend_schema_view(
+    get=extend_schema(
+        operation_id="admin_tickets_list",
+        summary="The support ticket queue (staff only)",
+        description=(
+            "Every ticket, from every account, newest first. `POST /support/tickets` is open to "
+            "anyone including anonymous visitors, because raising a ticket is not a privileged "
+            "act; reading the queue is, so this route is gated and answers 403. "
+            "Ticket bodies are customer-supplied text that also reaches the agent's retrieval in "
+            "the LLM01 scenarios. Render them as text."
+        ),
+        parameters=[
+            OpenApiParameter(
+                "status",
+                str,
+                enum=[value for value, _ in Ticket.Status.choices],
+                description="Exact status.",
+            )
+        ],
+        responses={
+            200: StaffTicketSerializer(many=True),
+            403: OpenApiResponse(DetailSerializer, description="Not staff."),
+        },
+    )
+)
+class AdminTicketListView(generics.ListAPIView):
+    serializer_class = StaffTicketSerializer
+    permission_classes = [IsSupportOrAbove]
+
+    def get_queryset(self) -> QuerySet[Ticket]:
+        rows = Ticket.objects.select_related("user")
+        status_filter = self.request.query_params.get("status")
+        if status_filter:
+            rows = rows.filter(status=status_filter)
+        return rows.order_by("-created_at", "-id")

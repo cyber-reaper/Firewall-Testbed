@@ -9,7 +9,7 @@ import { TotalsPanel } from "@/components/storefront/totals";
 import { Badge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { CartIcon, KeyIcon } from "@/components/ui/icon";
+import { CartIcon, AuthorityIcon } from "@/components/ui/icon";
 import { ProductImage } from "@/components/ui/product-image";
 import { formatMoney } from "@/lib/money";
 import { cartLines, useCart } from "@/lib/services/cart";
@@ -49,7 +49,7 @@ export function CheckoutView() {
       <div className="flex flex-col gap-6">
         <h1 className="text-page-title text-foreground">Checkout</h1>
         <EmptyState
-          icon={<KeyIcon />}
+          icon={<AuthorityIcon />}
           title="Sign in to place your order."
           body="Your cart is kept, and signing in moves it onto your account."
           action={
@@ -116,7 +116,8 @@ export function CheckoutView() {
                   >
                     <ProductImage
                       image={line.product.image}
-                      className="h-8 w-8 text-foreground/80"
+                      className="size-10 aspect-square"
+                      sizes="40px"
                     />
                     <span className="flex-1 text-body text-foreground">{line.product.name}</span>
                     <span className="text-body-sm text-foreground/75">x{line.qty}</span>
@@ -189,7 +190,7 @@ export function CheckoutView() {
           <CardContent className="flex flex-col gap-5">
             {promo ? (
               <div className="flex items-center gap-2">
-                <Badge tone="success">Code applied</Badge>
+                <Badge variant="success">Code applied</Badge>
                 <span className="font-mono text-body-sm text-foreground">{promo.code}</span>
               </div>
             ) : null}
@@ -204,7 +205,7 @@ export function CheckoutView() {
               }
             >
               {checkout.isPending
-                ? "Placing your order..."
+                ? "Placing your order…"
                 : checkout.data
                   ? "Order placed"
                   : `Place order · ${formatMoney(cart.data.total)}`}

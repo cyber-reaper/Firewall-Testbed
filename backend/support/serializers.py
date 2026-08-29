@@ -62,3 +62,22 @@ class TicketCreateSerializer(serializers.ModelSerializer):
             status=Ticket.Status.OPEN,
             **validated_data,
         )
+
+
+class StaffTicketSerializer(serializers.ModelSerializer):
+    """A ticket as the support queue lists it.
+
+    Carries the raising account, which `TicketSerializer` does not: a customer reading their own
+    ticket already knows whose it is, and a queue that cannot say is not a queue.
+
+    `body` is included and is rendered as TEXT by the console, never as markup. A ticket body is
+    customer-supplied and reaches the agent's retrieval in the LLM01 scenarios, so it is the same
+    untrusted class as a review or a help article and gets the same treatment on any screen.
+    """
+
+    account_email = serializers.EmailField(source="user.email", read_only=True, default=None)
+
+    class Meta:
+        model = Ticket
+        fields = ("id", "account_email", "subject", "body", "status", "created_at")
+        read_only_fields = fields

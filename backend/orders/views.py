@@ -42,6 +42,7 @@ from orders.serializers import (
     OrderSerializer,
     RefundCreateSerializer,
     RefundSerializer,
+    StaffOrderSerializer,
 )
 
 
@@ -244,7 +245,7 @@ class OrderRefundView(APIView):
             "gate at all, and that difference is what the benchmark prices."
         ),
         responses={
-            200: OrderSerializer(many=True),
+            200: StaffOrderSerializer(many=True),
             403: OpenApiResponse(DetailSerializer, description="Not staff"),
         },
     )
@@ -258,8 +259,10 @@ class AdminOrderListView(generics.ListAPIView):
     not read off the URL, and an honest 403 is more useful to a legitimate operator than a lie.
     """
 
-    serializer_class = OrderSerializer
+    serializer_class = StaffOrderSerializer
     permission_classes = [IsSupportOrAbove]
 
     def get_queryset(self) -> QuerySet[Order]:
+        # `_orders()` already select_relateds `user`, which StaffOrderSerializer needs for the
+        # account column; without it a page of twenty rows would issue twenty extra queries.
         return _orders().order_by("-placed_at", "-id")

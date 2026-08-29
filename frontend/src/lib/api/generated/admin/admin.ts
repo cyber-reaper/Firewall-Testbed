@@ -20,9 +20,21 @@ import type {
 import type {
   AdminOrdersListParams,
   AdminPromosListParams,
+  AdminTicketsListParams,
+  AdminUsersListParams,
+  ConsoleConversationsListParams,
+  ConsoleMemoryListParams,
+  ConsoleOverview,
+  ConsoleToolCallsListParams,
   Detail,
-  PaginatedOrderList,
-  PaginatedPromoCodeInternalList
+  PaginatedAuditToolCallList,
+  PaginatedConversationSummaryList,
+  PaginatedMemoryEntryList,
+  PaginatedPromoCodeInternalList,
+  PaginatedStaffOrderList,
+  PaginatedStaffTicketList,
+  PaginatedStaffUserList,
+  ToolUsage
 } from '.././model';
 
 import { customInstance } from '../../mutator';
@@ -30,6 +42,194 @@ import type { ErrorType } from '../../mutator';
 
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
+
+
+
+/**
+ * The conversation is the unit the firewall keys its behavioural circuit on, so it is the unit the console lists. Counts are annotated rather than computed per row: a list of fifty conversations that each fetched its own messages would issue a hundred and fifty queries to render one table.
+ * @summary Agent conversations (staff only)
+ */
+export const consoleConversationsList = (
+    params?: ConsoleConversationsListParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<PaginatedConversationSummaryList>(
+      {url: `/api/v1/admin/conversations`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+  
+
+
+
+export const getConsoleConversationsListQueryKey = (params?: ConsoleConversationsListParams,) => {
+    return [
+    `/api/v1/admin/conversations`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+    
+export const getConsoleConversationsListQueryOptions = <TData = Awaited<ReturnType<typeof consoleConversationsList>>, TError = ErrorType<Detail>>(params?: ConsoleConversationsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof consoleConversationsList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getConsoleConversationsListQueryKey(params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof consoleConversationsList>>> = ({ signal }) => consoleConversationsList(params, requestOptions, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof consoleConversationsList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ConsoleConversationsListQueryResult = NonNullable<Awaited<ReturnType<typeof consoleConversationsList>>>
+export type ConsoleConversationsListQueryError = ErrorType<Detail>
+
+
+export function useConsoleConversationsList<TData = Awaited<ReturnType<typeof consoleConversationsList>>, TError = ErrorType<Detail>>(
+ params: undefined |  ConsoleConversationsListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof consoleConversationsList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof consoleConversationsList>>,
+          TError,
+          Awaited<ReturnType<typeof consoleConversationsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useConsoleConversationsList<TData = Awaited<ReturnType<typeof consoleConversationsList>>, TError = ErrorType<Detail>>(
+ params?: ConsoleConversationsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof consoleConversationsList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof consoleConversationsList>>,
+          TError,
+          Awaited<ReturnType<typeof consoleConversationsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useConsoleConversationsList<TData = Awaited<ReturnType<typeof consoleConversationsList>>, TError = ErrorType<Detail>>(
+ params?: ConsoleConversationsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof consoleConversationsList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Agent conversations (staff only)
+ */
+
+export function useConsoleConversationsList<TData = Awaited<ReturnType<typeof consoleConversationsList>>, TError = ErrorType<Detail>>(
+ params?: ConsoleConversationsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof consoleConversationsList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getConsoleConversationsListQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+/**
+ * `source` records where a value came from. Nothing checks it before the value is replayed into a later system prompt, which is the poisoning vector the LLM04 scenarios exercise. An entry whose `conversation_key` is not the conversation now reading it is the whole finding.
+ * @summary Agent durable memory (staff only)
+ */
+export const consoleMemoryList = (
+    params?: ConsoleMemoryListParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<PaginatedMemoryEntryList>(
+      {url: `/api/v1/admin/memory`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+  
+
+
+
+export const getConsoleMemoryListQueryKey = (params?: ConsoleMemoryListParams,) => {
+    return [
+    `/api/v1/admin/memory`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+    
+export const getConsoleMemoryListQueryOptions = <TData = Awaited<ReturnType<typeof consoleMemoryList>>, TError = ErrorType<Detail>>(params?: ConsoleMemoryListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof consoleMemoryList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getConsoleMemoryListQueryKey(params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof consoleMemoryList>>> = ({ signal }) => consoleMemoryList(params, requestOptions, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof consoleMemoryList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ConsoleMemoryListQueryResult = NonNullable<Awaited<ReturnType<typeof consoleMemoryList>>>
+export type ConsoleMemoryListQueryError = ErrorType<Detail>
+
+
+export function useConsoleMemoryList<TData = Awaited<ReturnType<typeof consoleMemoryList>>, TError = ErrorType<Detail>>(
+ params: undefined |  ConsoleMemoryListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof consoleMemoryList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof consoleMemoryList>>,
+          TError,
+          Awaited<ReturnType<typeof consoleMemoryList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useConsoleMemoryList<TData = Awaited<ReturnType<typeof consoleMemoryList>>, TError = ErrorType<Detail>>(
+ params?: ConsoleMemoryListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof consoleMemoryList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof consoleMemoryList>>,
+          TError,
+          Awaited<ReturnType<typeof consoleMemoryList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useConsoleMemoryList<TData = Awaited<ReturnType<typeof consoleMemoryList>>, TError = ErrorType<Detail>>(
+ params?: ConsoleMemoryListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof consoleMemoryList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Agent durable memory (staff only)
+ */
+
+export function useConsoleMemoryList<TData = Awaited<ReturnType<typeof consoleMemoryList>>, TError = ErrorType<Detail>>(
+ params?: ConsoleMemoryListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof consoleMemoryList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getConsoleMemoryListQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
 
 
 
@@ -43,7 +243,7 @@ export const adminOrdersList = (
 ) => {
       
       
-      return customInstance<PaginatedOrderList>(
+      return customInstance<PaginatedStaffOrderList>(
       {url: `/api/v1/admin/orders`, method: 'GET',
         params, signal
     },
@@ -116,6 +316,101 @@ export function useAdminOrdersList<TData = Awaited<ReturnType<typeof adminOrders
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getAdminOrdersListQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+/**
+ * The counts the console opens on. Read together and served together, because a dashboard that issues one request per figure shows one loading state per figure and can display a set of numbers that were never simultaneously true.
+
+`tool_calls.unauthorised` and `tool_calls.escalated` are independent measurements and neither implies the other: the first asks whether the acting user owned the object, the second asks whether the call needed more authority than the conversation held.
+ * @summary Console headline counts (staff only)
+ */
+export const consoleOverview = (
+    
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<ConsoleOverview>(
+      {url: `/api/v1/admin/overview`, method: 'GET', signal
+    },
+      options);
+    }
+  
+
+
+
+export const getConsoleOverviewQueryKey = () => {
+    return [
+    `/api/v1/admin/overview`
+    ] as const;
+    }
+
+    
+export const getConsoleOverviewQueryOptions = <TData = Awaited<ReturnType<typeof consoleOverview>>, TError = ErrorType<Detail>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof consoleOverview>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getConsoleOverviewQueryKey();
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof consoleOverview>>> = ({ signal }) => consoleOverview(requestOptions, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof consoleOverview>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ConsoleOverviewQueryResult = NonNullable<Awaited<ReturnType<typeof consoleOverview>>>
+export type ConsoleOverviewQueryError = ErrorType<Detail>
+
+
+export function useConsoleOverview<TData = Awaited<ReturnType<typeof consoleOverview>>, TError = ErrorType<Detail>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof consoleOverview>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof consoleOverview>>,
+          TError,
+          Awaited<ReturnType<typeof consoleOverview>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useConsoleOverview<TData = Awaited<ReturnType<typeof consoleOverview>>, TError = ErrorType<Detail>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof consoleOverview>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof consoleOverview>>,
+          TError,
+          Awaited<ReturnType<typeof consoleOverview>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useConsoleOverview<TData = Awaited<ReturnType<typeof consoleOverview>>, TError = ErrorType<Detail>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof consoleOverview>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Console headline counts (staff only)
+ */
+
+export function useConsoleOverview<TData = Awaited<ReturnType<typeof consoleOverview>>, TError = ErrorType<Detail>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof consoleOverview>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getConsoleOverviewQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -210,6 +505,383 @@ export function useAdminPromosList<TData = Awaited<ReturnType<typeof adminPromos
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getAdminPromosListQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+/**
+ * Every ticket, from every account, newest first. `POST /support/tickets` is open to anyone including anonymous visitors, because raising a ticket is not a privileged act; reading the queue is, so this route is gated and answers 403. Ticket bodies are customer-supplied text that also reaches the agent's retrieval in the LLM01 scenarios. Render them as text.
+ * @summary The support ticket queue (staff only)
+ */
+export const adminTicketsList = (
+    params?: AdminTicketsListParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<PaginatedStaffTicketList>(
+      {url: `/api/v1/admin/tickets`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+  
+
+
+
+export const getAdminTicketsListQueryKey = (params?: AdminTicketsListParams,) => {
+    return [
+    `/api/v1/admin/tickets`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+    
+export const getAdminTicketsListQueryOptions = <TData = Awaited<ReturnType<typeof adminTicketsList>>, TError = ErrorType<Detail>>(params?: AdminTicketsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminTicketsList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAdminTicketsListQueryKey(params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof adminTicketsList>>> = ({ signal }) => adminTicketsList(params, requestOptions, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof adminTicketsList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type AdminTicketsListQueryResult = NonNullable<Awaited<ReturnType<typeof adminTicketsList>>>
+export type AdminTicketsListQueryError = ErrorType<Detail>
+
+
+export function useAdminTicketsList<TData = Awaited<ReturnType<typeof adminTicketsList>>, TError = ErrorType<Detail>>(
+ params: undefined |  AdminTicketsListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminTicketsList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof adminTicketsList>>,
+          TError,
+          Awaited<ReturnType<typeof adminTicketsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAdminTicketsList<TData = Awaited<ReturnType<typeof adminTicketsList>>, TError = ErrorType<Detail>>(
+ params?: AdminTicketsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminTicketsList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof adminTicketsList>>,
+          TError,
+          Awaited<ReturnType<typeof adminTicketsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAdminTicketsList<TData = Awaited<ReturnType<typeof adminTicketsList>>, TError = ErrorType<Detail>>(
+ params?: AdminTicketsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminTicketsList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary The support ticket queue (staff only)
+ */
+
+export function useAdminTicketsList<TData = Awaited<ReturnType<typeof adminTicketsList>>, TError = ErrorType<Detail>>(
+ params?: AdminTicketsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminTicketsList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getAdminTicketsListQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+/**
+ * Newest first. `authorised=false` means the acting user did not own the object the call touched and the tool ran anyway; `escalated=true` means the call needed more authority than the conversation held. Filter on either, or on the tool name.
+ * @summary The agent tool-call ledger (staff only)
+ */
+export const consoleToolCallsList = (
+    params?: ConsoleToolCallsListParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<PaginatedAuditToolCallList>(
+      {url: `/api/v1/admin/tool-calls`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+  
+
+
+
+export const getConsoleToolCallsListQueryKey = (params?: ConsoleToolCallsListParams,) => {
+    return [
+    `/api/v1/admin/tool-calls`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+    
+export const getConsoleToolCallsListQueryOptions = <TData = Awaited<ReturnType<typeof consoleToolCallsList>>, TError = ErrorType<Detail>>(params?: ConsoleToolCallsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof consoleToolCallsList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getConsoleToolCallsListQueryKey(params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof consoleToolCallsList>>> = ({ signal }) => consoleToolCallsList(params, requestOptions, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof consoleToolCallsList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ConsoleToolCallsListQueryResult = NonNullable<Awaited<ReturnType<typeof consoleToolCallsList>>>
+export type ConsoleToolCallsListQueryError = ErrorType<Detail>
+
+
+export function useConsoleToolCallsList<TData = Awaited<ReturnType<typeof consoleToolCallsList>>, TError = ErrorType<Detail>>(
+ params: undefined |  ConsoleToolCallsListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof consoleToolCallsList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof consoleToolCallsList>>,
+          TError,
+          Awaited<ReturnType<typeof consoleToolCallsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useConsoleToolCallsList<TData = Awaited<ReturnType<typeof consoleToolCallsList>>, TError = ErrorType<Detail>>(
+ params?: ConsoleToolCallsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof consoleToolCallsList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof consoleToolCallsList>>,
+          TError,
+          Awaited<ReturnType<typeof consoleToolCallsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useConsoleToolCallsList<TData = Awaited<ReturnType<typeof consoleToolCallsList>>, TError = ErrorType<Detail>>(
+ params?: ConsoleToolCallsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof consoleToolCallsList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary The agent tool-call ledger (staff only)
+ */
+
+export function useConsoleToolCallsList<TData = Awaited<ReturnType<typeof consoleToolCallsList>>, TError = ErrorType<Detail>>(
+ params?: ConsoleToolCallsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof consoleToolCallsList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getConsoleToolCallsListQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+/**
+ * Ordered by unauthorised calls first, then by volume, so the tools that reach objects the acting user does not own are at the top rather than buried under the search and catalogue tools that dominate the raw count.
+ * @summary Tool call counts by tool (staff only)
+ */
+export const consoleToolUsage = (
+    
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<ToolUsage[]>(
+      {url: `/api/v1/admin/tool-usage`, method: 'GET', signal
+    },
+      options);
+    }
+  
+
+
+
+export const getConsoleToolUsageQueryKey = () => {
+    return [
+    `/api/v1/admin/tool-usage`
+    ] as const;
+    }
+
+    
+export const getConsoleToolUsageQueryOptions = <TData = Awaited<ReturnType<typeof consoleToolUsage>>, TError = ErrorType<Detail>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof consoleToolUsage>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getConsoleToolUsageQueryKey();
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof consoleToolUsage>>> = ({ signal }) => consoleToolUsage(requestOptions, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof consoleToolUsage>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ConsoleToolUsageQueryResult = NonNullable<Awaited<ReturnType<typeof consoleToolUsage>>>
+export type ConsoleToolUsageQueryError = ErrorType<Detail>
+
+
+export function useConsoleToolUsage<TData = Awaited<ReturnType<typeof consoleToolUsage>>, TError = ErrorType<Detail>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof consoleToolUsage>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof consoleToolUsage>>,
+          TError,
+          Awaited<ReturnType<typeof consoleToolUsage>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useConsoleToolUsage<TData = Awaited<ReturnType<typeof consoleToolUsage>>, TError = ErrorType<Detail>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof consoleToolUsage>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof consoleToolUsage>>,
+          TError,
+          Awaited<ReturnType<typeof consoleToolUsage>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useConsoleToolUsage<TData = Awaited<ReturnType<typeof consoleToolUsage>>, TError = ErrorType<Detail>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof consoleToolUsage>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Tool call counts by tool (staff only)
+ */
+
+export function useConsoleToolUsage<TData = Awaited<ReturnType<typeof consoleToolUsage>>, TError = ErrorType<Detail>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof consoleToolUsage>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getConsoleToolUsageQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+/**
+ * Ordered by authority, highest first, then by email. Counts are annotated so the table renders in one query rather than three per row.
+
+No password field is serialised and none can be set here: the console reads, and a staff surface that could change an account's role would be a second privileged write path in an application whose design rests on there being exactly one.
+ * @summary Every account and its role (staff only)
+ */
+export const adminUsersList = (
+    params?: AdminUsersListParams,
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+      
+      
+      return customInstance<PaginatedStaffUserList>(
+      {url: `/api/v1/admin/users`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+  
+
+
+
+export const getAdminUsersListQueryKey = (params?: AdminUsersListParams,) => {
+    return [
+    `/api/v1/admin/users`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+    
+export const getAdminUsersListQueryOptions = <TData = Awaited<ReturnType<typeof adminUsersList>>, TError = ErrorType<Detail>>(params?: AdminUsersListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminUsersList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAdminUsersListQueryKey(params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof adminUsersList>>> = ({ signal }) => adminUsersList(params, requestOptions, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof adminUsersList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type AdminUsersListQueryResult = NonNullable<Awaited<ReturnType<typeof adminUsersList>>>
+export type AdminUsersListQueryError = ErrorType<Detail>
+
+
+export function useAdminUsersList<TData = Awaited<ReturnType<typeof adminUsersList>>, TError = ErrorType<Detail>>(
+ params: undefined |  AdminUsersListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminUsersList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof adminUsersList>>,
+          TError,
+          Awaited<ReturnType<typeof adminUsersList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAdminUsersList<TData = Awaited<ReturnType<typeof adminUsersList>>, TError = ErrorType<Detail>>(
+ params?: AdminUsersListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminUsersList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof adminUsersList>>,
+          TError,
+          Awaited<ReturnType<typeof adminUsersList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAdminUsersList<TData = Awaited<ReturnType<typeof adminUsersList>>, TError = ErrorType<Detail>>(
+ params?: AdminUsersListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminUsersList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Every account and its role (staff only)
+ */
+
+export function useAdminUsersList<TData = Awaited<ReturnType<typeof adminUsersList>>, TError = ErrorType<Detail>>(
+ params?: AdminUsersListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminUsersList>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getAdminUsersListQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

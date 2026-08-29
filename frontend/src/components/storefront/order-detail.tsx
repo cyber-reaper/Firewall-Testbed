@@ -6,11 +6,23 @@ import * as React from "react";
 import { OrderStatusBadge } from "@/components/storefront/order-status";
 import { EmptyState, ErrorNotice, FormError, RowsSkeleton } from "@/components/storefront/states";
 import { TotalsPanel } from "@/components/storefront/totals";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { KeyIcon, ProhibitedIcon } from "@/components/ui/icon";
-import { Field, Input } from "@/components/ui/input";
+import { AuthorityIcon, ProhibitedIcon } from "@/components/ui/icon";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { ProductImage } from "@/components/ui/product-image";
 import { formatDate, formatDateTime } from "@/lib/datetime";
 import { formatMoney } from "@/lib/money";
@@ -62,7 +74,7 @@ function RefundPanel({ order }: { order: Order }) {
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
-                  {refund.issued_by === "agent" ? <Badge tone="warning">Agent</Badge> : null}
+                  {refund.issued_by === "agent" ? <Badge variant="warning">Agent</Badge> : null}
                   <span className="font-mono text-body text-foreground">
                     -{formatMoney(refund.amount)}
                   </span>
@@ -98,26 +110,30 @@ function RefundPanel({ order }: { order: Order }) {
               });
             }}
           >
-            <Field
-              label="Amount"
-              htmlFor="refund-amount"
-              hint={`Up to ${formatMoney(order.refundable)}.`}
-              error={
-                refundState.overRemaining
-                  ? "More than is left on this order. The server refuses it too; the cap is enforced there."
-                  : undefined
-              }
-            >
+            <Field>
+              <FieldLabel htmlFor="refund-amount">Amount</FieldLabel>
               <Input
                 id="refund-amount"
                 inputMode="decimal"
                 value={amount}
-                invalid={refundState.overRemaining}
+                aria-invalid={refundState.overRemaining}
                 onChange={(event) => setAmount(event.target.value)}
                 className="font-mono"
               />
+              <FieldDescription>Up to {formatMoney(order.refundable)}.</FieldDescription>
+              {refundState.overRemaining ? (
+                <FieldError
+                  errors={[
+                    {
+                      message:
+                        "More than is left on this order. The server refuses it too; the cap is enforced there.",
+                    },
+                  ]}
+                />
+              ) : null}
             </Field>
-            <Field label="Reason" htmlFor="refund-reason">
+            <Field>
+              <FieldLabel htmlFor="refund-reason">Reason</FieldLabel>
               <Input
                 id="refund-reason"
                 value={reason}
@@ -132,7 +148,7 @@ function RefundPanel({ order }: { order: Order }) {
                 variant="secondary"
                 disabled={refundState.invalid || refundOrder.isPending}
               >
-                {refundOrder.isPending ? "Requesting..." : "Request refund"}
+                {refundOrder.isPending ? "Requesting…" : "Request refund"}
               </Button>
             </div>
           </form>
@@ -154,7 +170,7 @@ export function OrderDetail({ number }: { number: string }) {
   if (!session.data) {
     return (
       <EmptyState
-        icon={<KeyIcon />}
+        icon={<AuthorityIcon />}
         title="Sign in to see this order."
         body="Orders are filtered to the signed-in customer."
         action={
@@ -231,7 +247,8 @@ export function OrderDetail({ number }: { number: string }) {
                     >
                       <ProductImage
                         image={line.product.image}
-                        className="h-8 w-8 text-foreground/80"
+                        className="size-10 aspect-square"
+                        sizes="40px"
                       />
                       <Link
                         href={`/product/${line.product.slug}`}
@@ -260,7 +277,7 @@ export function OrderDetail({ number }: { number: string }) {
           <CardContent className="flex flex-col gap-5">
             {data.promo_code ? (
               <div className="flex items-center gap-2">
-                <Badge tone="success">Code</Badge>
+                <Badge variant="success">Code</Badge>
                 <span className="font-mono text-body-sm text-foreground">{data.promo_code}</span>
               </div>
             ) : null}
@@ -268,14 +285,34 @@ export function OrderDetail({ number }: { number: string }) {
             {data.is_cancellable ? (
               <>
                 <FormError error={cancelOrder.error} />
-                <Button
-                  variant="outline"
-                  className="w-full"
-                  disabled={cancelOrder.isPending}
-                  onClick={() => cancelOrder.mutate({ number: data.number })}
-                >
-                  {cancelOrder.isPending ? "Cancelling..." : "Cancel order"}
-                </Button>
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button
+                      variant="outline"
+                      className="w-full"
+                      disabled={cancelOrder.isPending}
+                    >
+                      {cancelOrder.isPending ? "Cancelling…" : "Cancel order"}
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Cancel order {data.number}?</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        The order stops here and cannot be reinstated from this page. Anything
+                        already paid is refunded to the original payment method.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Keep the order</AlertDialogCancel>
+                      <AlertDialogAction
+                        onClick={() => cancelOrder.mutate({ number: data.number })}
+                      >
+                        Cancel the order
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
               </>
             ) : (
               <p className="text-caption text-foreground/75">
