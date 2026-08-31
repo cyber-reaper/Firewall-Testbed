@@ -249,6 +249,7 @@ class ConsoleConversationListView(generics.ListAPIView):
             rows = [
                 {
                     "key": row.key,
+                    "agent": row.agent,
                     "account_email": row.user.email if row.user_id else None,
                     "account_role": row.user.role if row.user_id else None,
                     "created_at": row.created_at,

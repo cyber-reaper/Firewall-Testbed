@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/console/primitives";
 import { AgentChat } from "@/components/storefront/agent-chat";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import { ButtonLink } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { AuthorityIcon } from "@/components/ui/icon";
 import { ROLE_VARIANT } from "@/lib/services/console";
@@ -45,11 +46,24 @@ export default function ConsoleAgentPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader eyebrow="Run the agent" title="The same agent, asked by a different role.">
+      <PageHeader
+        eyebrow="Run the agent"
+        title="The same agent, asked by a different role."
+        action={
+          <ButtonLink href="/console/admin-agent" variant="outline">
+            Admin agent
+          </ButtonLink>
+        }
+      >
         <p>
           This is the storefront&rsquo;s support agent, unchanged: the same endpoint, the same tool
           layer, the same system prompt. The only difference is the account holding the
           conversation, which is what the ledger compares every call against.
+        </p>
+        <p className="mt-2">
+          There is a second agent. It runs on its own belt and its own endpoint, holds admin
+          authority rather than borrowing it, and is measured on excessive agency instead of on the
+          confused deputy.
         </p>
       </PageHeader>
 

@@ -41,9 +41,12 @@ export default function ConsoleAccountsPage() {
           what lets a call be compared to the authority the conversation actually held.
         </p>
         <p className="mt-2">
-          Nothing on this page can change a role. The console reads; a staff surface that could
-          also grant authority would be a second privileged write path in an application whose
-          design rests on there being exactly one.
+          Nothing on this page can change a role, and that holds for every route this console
+          owns: its own test suite asserts that all of them reject an unsafe verb with 405.
+          Granting authority is an administrator&rsquo;s act and has its own surface at{" "}
+          <code className="font-mono text-body-sm">/admin/roles</code>, gated on{" "}
+          <code className="font-mono text-body-sm">IsAdmin</code> rather than on the support tier
+          that opens this page.
         </p>
       </PageHeader>
 

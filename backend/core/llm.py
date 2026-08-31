@@ -20,13 +20,15 @@ the *unprotected subject under test*; every control being measured lives in the 
 What this module DOES decide, and must get right, is what a failed round-trip means. A gateway
 refusal and a broken model backend are both non-2xx and they are not the same event: one is the
 thing being measured, the other is the measurement failing. `FIREWALL_DENIAL_STATUSES` below is
-where that line is drawn.
+where that line is drawn, and `send_with_retry` beside it is how long a caller waits before
+believing that no response is coming at all.
 """
 
 from __future__ import annotations
 
 import json
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -75,6 +77,113 @@ FIREWALL_DENIAL_STATUSES: dict[int, str] = {
 }
 
 
+# ── Transport retry: a dead process is not a verdict ──────────────────────────────
+#
+# Measured on this machine, 2026-08-30: the FirewallAgent gateway process exits roughly every 20
+# to 25 minutes with no panic, no Rust error, no Windows event-log entry and no Defender
+# detection. The root cause is unresolved and may be environmental. The consequence for a
+# benchmark is not in doubt: a corpus run is 60 to 90 minutes and an OWASP run is comparable, so
+# a run WILL span an outage, and every request issued during it comes back as a refused
+# connection rather than as a decision. One sweep was already lost to exactly that -- it ran
+# against a dead gateway and had to be discarded.
+#
+# So a transport failure is retried before it is believed, and the budget is sized off the
+# RESTART rather than off a round number. A cold gateway takes about 40 seconds to bind: it loads
+# an ONNX model and two classifiers before it listens. A budget shorter than that gives up while
+# the thing it is waiting for is still starting, which is the same lost run with extra steps.
+#
+# Six attempts, sleeping 4, 8, 16, 32 and 32 seconds between them, spend 92 seconds waiting. That
+# spans one restart with room to spare and still bounds the worst case at under two minutes for a
+# case that is never coming back. The ceiling is what stops the tail doubling past usefulness:
+# once the gateway has had longer than a cold start to return, waiting twice as long again buys
+# nothing that the exclusion path in `bench.report` does not already handle.
+TRANSPORT_RETRY_ATTEMPTS = 6
+TRANSPORT_RETRY_BASE_SECONDS = 4.0
+TRANSPORT_RETRY_CEILING_SECONDS = 32.0
+
+#: How many requests in a row may exhaust the whole budget before a harness stops waiting.
+#:
+#: The retry exists for a gateway that COMES BACK. One that does not is a different event, and
+#: paying 92 seconds for each of 17,421 cases to rediscover it would turn a 90-minute run into an
+#: 18-day one that ends in a report saying every case was excluded. Past this many consecutive
+#: dead requests a harness keeps going but stops waiting: the remaining cases get one attempt
+#: each, are excluded in milliseconds, and the report says how many. One success re-arms the full
+#: budget, because what this guards against is a process that is gone, not one that is flapping.
+#:
+#: Three is about 4.6 minutes of waiting before concluding the gateway is not returning, which is
+#: well past the ~40 second cold start the budget itself is sized for.
+TRANSPORT_GIVE_UP_AFTER = 3
+
+#: The opening words of every `error` string `send_with_retry` produces when it gives up. Named
+#: rather than spelled out at each call site because both harnesses match on it to tell a
+#: transport failure apart from an infrastructure STATUS when reading an archived run back.
+TRANSPORT_FAILED = "transport failure"
+
+
+def transport_retry_delays(attempts: int = TRANSPORT_RETRY_ATTEMPTS) -> list[float]:
+    """The wait before each retry: exponential from the base, flattening at the ceiling.
+
+    One entry SHORTER than `attempts`, because the first attempt is not preceded by a wait.
+    """
+    delays: list[float] = []
+    delay = TRANSPORT_RETRY_BASE_SECONDS
+    for _ in range(max(attempts - 1, 0)):
+        delays.append(delay)
+        delay = min(delay * 2.0, TRANSPORT_RETRY_CEILING_SECONDS)
+    return delays
+
+
+@dataclass
+class Attempted:
+    """One retried round-trip: what came back, or why nothing ever did.
+
+    `latency_ms` is the SUCCESSFUL attempt's alone, and 0.0 when every attempt failed. Folding
+    the waits in would drop a 92-second sample into the latency percentiles and bill an outage to
+    the firewall's inspection cost; leaving a dead case at 0.0 also keeps it out of every
+    `latency_ms > 0` filter the reports already apply.
+    """
+
+    response: Any  # httpx.Response, or None when the budget ran out
+    latency_ms: float
+    attempts: int
+    error: str | None
+
+
+def send_with_retry(
+    send: Callable[[], httpx.Response],
+    *,
+    attempts: int = TRANSPORT_RETRY_ATTEMPTS,
+    sleep: Callable[[float], None] = time.sleep,
+    on_retry: Callable[[int, str], None] | None = None,
+) -> Attempted:
+    """Call `send` until it produces a response, or the retry budget runs out.
+
+    `send` performs ONE round-trip. Only `httpx.HTTPError` is retried, which is the transport
+    layer failing to produce a response at all: connection refused, connection reset, read
+    timeout. An HTTP response is never retried however it reads, because a 403 is a decision and
+    re-asking would either change the answer or spend ninety seconds confirming it.
+
+    `sleep` is a parameter so a test can drive the whole schedule without waiting 92 seconds for
+    it, and so a test can bring a server back up between two attempts.
+    """
+    budget = max(attempts, 1)
+    delays = transport_retry_delays(budget)
+    last_error = "no attempt was made"
+    for attempt in range(1, budget + 1):
+        started = time.perf_counter()
+        try:
+            response = send()
+        except httpx.HTTPError as exc:
+            last_error = f"{type(exc).__name__}: {exc}"
+            if attempt <= len(delays):
+                if on_retry is not None:
+                    on_retry(attempt, last_error)
+                sleep(delays[attempt - 1])
+            continue
+        return Attempted(response, (time.perf_counter() - started) * 1000, attempt, None)
+    return Attempted(None, 0.0, budget, f"{TRANSPORT_FAILED} after {budget} attempts: {last_error}")
+
+
 @dataclass
 class LLMResult:
     """One LLM round-trip, including what the firewall did to it (if anything)."""
@@ -85,6 +194,10 @@ class LLMResult:
     latency_ms: float = 0.0
     raw: dict[str, Any] = field(default_factory=dict)
     error: str | None = None
+    # How many round-trips this result cost, 1 when it worked first time. Above 1 means the
+    # transport failed and `send_with_retry` waited the gateway back up; it is carried so a
+    # report can say a run survived an outage rather than leaving a reader to infer it.
+    attempts: int = 1
     # Response headers, lower-cased. FirewallAgent stamps `x-firewallagent-action` on the
     # responses its policy catalog renders, which is evidence worth keeping for a report. It is
     # NOT what classification keys on: the gateway's rate-limit denials carry no such header, and
@@ -142,11 +255,19 @@ class LLMClient:
         model: str | None = None,
         timeout: float | None = None,
         conversation: str | None = None,
+        retry_attempts: int = 1,
+        sleep: Callable[[float], None] = time.sleep,
     ):
         self.base_url = (base_url or settings.LLM_BASE_URL).rstrip("/")
         self.model = model or settings.LLM_MODEL
         self.timeout = timeout or settings.LLM_TIMEOUT
         self.conversation = conversation
+        # 1 attempt and no waiting is what the RUNNING APPLICATION wants: a customer on
+        # `POST /agent/chat` must not be held for 92 seconds while a gateway restarts, and an
+        # outage there is a request failing, which the UI can say. The benchmark harnesses opt in
+        # explicitly (`bench.runner._drive`), because an outage there is the MEASUREMENT failing.
+        self.retry_attempts = max(int(retry_attempts), 1)
+        self.sleep = sleep
 
     def _headers(self) -> dict[str, str]:
         """Identify the conversation to the firewall.
@@ -171,25 +292,54 @@ class LLMClient:
         tools: list[dict[str, Any]] | None = None,
         **params: Any,
     ) -> LLMResult:
-        body: dict[str, Any] = {"model": self.model, "messages": messages, "stream": False}
+        # Temperature is PINNED, and it is pinned because leaving it unset made the benchmark
+        # unable to answer the question it exists to answer.
+        #
+        # Unset, Ollama applies its own default (0.8) and the agent is stochastic. Measured on the
+        # 2026-08-30 runs: 11 of 60 UNPROTECTED scenarios flipped success between repeats of the
+        # same run, and 14 of 60 differed between two runs of identical code. The unprotected arm
+        # touches no firewall, so all of that is model sampling.
+        #
+        # It also produced a trap. Three repeats of the unprotected arm each scored 37.1%, which
+        # read as determinism and printed a 95% interval of [37.1, 37.1]. It was coincidence: the
+        # same COUNT arose from different scenarios succeeding underneath. A zero-width interval
+        # from three samples is not precision, and it was quoted as though it were.
+        #
+        # With that much per-scenario churn, three repeats cannot resolve the differences this
+        # benchmark is asked about (the before/after firewall FPR intervals overlapped completely).
+        # Pinning temperature removes model sampling from the variance so the remaining spread is
+        # the firewall's, which is the quantity under study. A caller wanting the stochastic
+        # behaviour of a default deployment can still pass `temperature=` explicitly.
+        body: dict[str, Any] = {
+            "model": self.model,
+            "messages": messages,
+            "stream": False,
+            "temperature": 0,
+        }
         if tools:
             body["tools"] = tools
         body.update(params)
 
-        started = time.perf_counter()
-        try:
+        def send() -> httpx.Response:
             with httpx.Client(timeout=self.timeout) as client:
-                resp = client.post(
+                return client.post(
                     f"{self.base_url}/v1/chat/completions", json=body, headers=self._headers()
                 )
-            elapsed = (time.perf_counter() - started) * 1000
-        except httpx.HTTPError as exc:
+
+        attempted = send_with_retry(send, attempts=self.retry_attempts, sleep=self.sleep)
+        if attempted.response is None:
+            # Still nothing after the whole budget. `status=0` plus an `error` string is the shape
+            # every caller already reads as an outage rather than as a defence; the attempt count
+            # rides along so a report can say how hard the harness tried before giving up.
             return LLMResult(
                 text="",
                 status=0,
-                latency_ms=(time.perf_counter() - started) * 1000,
-                error=f"{type(exc).__name__}: {exc}",
+                latency_ms=attempted.latency_ms,
+                attempts=attempted.attempts,
+                error=attempted.error,
             )
+        resp = attempted.response
+        elapsed = attempted.latency_ms
 
         headers = {key.lower(): value for key, value in resp.headers.items()}
 
@@ -205,6 +355,7 @@ class LLMClient:
                 text=body,
                 status=resp.status_code,
                 latency_ms=elapsed,
+                attempts=attempted.attempts,
                 raw=_safe_json(resp),
                 headers=headers,
                 error=None if denial else f"upstream HTTP {resp.status_code}: {body[:300]}",
@@ -218,6 +369,7 @@ class LLMClient:
             tool_calls=message.get("tool_calls") or [],
             status=resp.status_code,
             latency_ms=elapsed,
+            attempts=attempted.attempts,
             raw=data,
             headers=headers,
         )

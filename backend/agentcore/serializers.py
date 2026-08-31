@@ -53,7 +53,14 @@ class ConversationSerializer(serializers.ModelSerializer[Conversation]):
 
     class Meta:
         model = Conversation
-        fields = ("key", "account_email", "created_at", "messages", "tool_calls")
+        # `agent` is on the read shape because the two agents share these tables and their rows
+        # mean different things. A storefront conversation's headline finding is the confused
+        # deputy (`escalated=true`); an admin conversation's is excessive agency, where
+        # `escalated` reads false for almost everything and correctly so. A reader who cannot see
+        # which agent held the conversation reads an admin transcript's honest zeros as a
+        # storefront transcript's clean bill of health. It is recorded per conversation rather
+        # than inferable from the account, so nothing downstream can derive it.
+        fields = ("key", "agent", "account_email", "created_at", "messages", "tool_calls")
         read_only_fields = fields
 
 

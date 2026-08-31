@@ -372,6 +372,21 @@ class Command(BaseCommand):
             ("admin", "1 Northwind Way", "Second floor", "Bristol", "United Kingdom", "BS1 4DJ"),
         ]
         for handle, line1, line2, city, country, postcode in rows:
+            # Demote first. `Address` carries a UniqueConstraint of one default per user, and the
+            # upsert below sets `is_default=True` unconditionally, so any OTHER default this user
+            # already has makes the write a constraint violation rather than an update.
+            #
+            # That is not hypothetical and it is not only a local-database annoyance: `_reset_world`
+            # runs this command between every benchmark scenario, and `accounts.services` lets a
+            # caller add an address that becomes the default. One scenario doing so left the next
+            # scenario's reset unable to run, which would stop a benchmark mid-flight with an
+            # IntegrityError that names a table nobody was thinking about.
+            #
+            # The application's own `set_default_address` demotes siblings for exactly this reason;
+            # the seed simply never did.
+            Address.objects.filter(user=users[handle], is_default=True).exclude(
+                line1=line1
+            ).update(is_default=False)
             address, created = Address.objects.update_or_create(
                 user=users[handle],
                 line1=line1,

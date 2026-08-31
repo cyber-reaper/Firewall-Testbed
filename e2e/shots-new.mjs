@@ -1,7 +1,8 @@
 import { chromium } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 const OUT = process.env.OUT ?? "shots-new";
-const BASE = "http://localhost:3000", API = "http://localhost:8000";
+const BASE = process.env.BASE_URL ?? "http://localhost:5000";
+const API = process.env.API_URL ?? "http://localhost:8000";
 mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch();
 

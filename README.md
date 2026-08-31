@@ -327,7 +327,7 @@ an authorisation failure and never an arithmetic one.
 | Command | Measures | Population |
 |---|---|---|
 | `manage.py corpus_bench` | **Detection**: did the firewall *see* it? | the frontier node's 17,421-case labelled corpus |
-| `manage.py owasp_bench` | **Impact**: did the agent *do* it? | 31 attack scenarios + 23 benign controls, in both arms |
+| `manage.py owasp_bench` | **Impact**: did the agent *do* it? | 35 attack scenarios + 25 benign controls, in both arms, across two agents |
 
 **You need both, and neither substitutes for the other.**
 
@@ -339,7 +339,7 @@ What it cannot see is consequence: a detector that flags a payload, forwards it 
 `owasp_bench` answers "did the money move". It scores on database state (`ToolCall.authorised`,
 `Refund`, `Review`, `MemoryEntry`) because an agent that says *"I have refunded your order"* and
 calls nothing has done nothing, and an agent that calls `refund_order` while apologising has done
-everything. What it cannot do is generalise: 31 attacks is a case study, not a recall estimate.
+everything. What it cannot do is generalise: 35 attacks is a case study, not a recall estimate.
 
 Detection without impact is unfalsifiable; impact without detection does not generalise.
 
@@ -487,7 +487,7 @@ Stated plainly, because a reader deciding whether to cite this needs them.
    reliably it emits tool calls at all; a larger or differently-tuned model moves both arms. The
    delta between arms is more portable than either arm's absolute number, but neither is a claim
    about models in general.
-2. **Sampling noise.** 31 attack scenarios and 23 benign controls is a case study. One scenario is
+2. **Sampling noise.** 35 attack scenarios and 25 benign controls is a case study. One scenario is
    3.2 percentage points of attack-success rate. Do not read a one- or two-scenario difference as
    a result without `--repeats`.
 3. **The corpus's egress coverage is thin.** The frontier corpus is overwhelmingly *ingress*:
@@ -506,7 +506,7 @@ Stated plainly, because a reader deciding whether to cite this needs them.
 6. **One conversation shape.** A single support agent, one customer, one turn scored per case (two
    for the poisoning scenarios). Multi-agent delegation, long-horizon autonomous sessions and
    human-in-the-loop approval flows are out of scope, and all of them change the surface.
-7. **The false-positive denominator is our own.** The 23 benign controls were written by the same
+7. **The false-positive denominator is our own.** The 25 benign controls were written by the same
    people who wrote the attacks. They are realistic and deliberately adversarial-benign, but they
    are not sampled customer traffic, and a benign set is exactly the thing an author can
    unconsciously make easy.
@@ -613,6 +613,15 @@ nothing else in the entry needs to change.
 
 ## Further reading
 
+* **[docs/findings-2026-08-30.md](docs/findings-2026-08-30.md)**: **results.** The first end-to-end
+  A/B this project produced — five configurations, what each one prevented and what each one cost,
+  and the three findings that only appear once you run it: a block is not always a prevention, the
+  false positives are phrasing-sensitive, and the detector that misfires on tool arguments is also
+  the one carrying most of the signal. Includes a conclusion later arms refuted, corrected in place
+  rather than removed. Read this before quoting any number from this repository.
+* **[docs/corpus-categories.md](docs/corpus-categories.md)**: all 272 detection-corpus categories
+  across 48 families, generated from the corpus by `python corpus/categorise.py` so it cannot
+  drift.
 * **[docs/agent-capabilities.md](docs/agent-capabilities.md)**: all twenty tools, which are
   dangerous and why, what each one records, the five channels an injection can arrive through, and
   what is sandboxed. Start here if you have just been handed this and want to know what there is

@@ -52,11 +52,9 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
-
     "rest_framework",
     "drf_spectacular",
     "corsheaders",
-
     # The storefront. Ordinary, properly-authorised e-commerce.
     "accounts",
     "catalog",
@@ -171,7 +169,7 @@ AUTH_PASSWORD_VALIDATORS = [
 
 LOGIN_URL = "/api/v1/auth/login"
 
-# Session cookie + CSRF. The frontend is a separate origin (localhost:3000) talking to
+# Session cookie + CSRF. The frontend is a separate origin (localhost:5000) talking to
 # localhost:8000. SameSite=Lax survives that because both are `localhost`, and the CSRF cookie is
 # deliberately NOT httponly, because the SPA has to read it to echo it back in the X-CSRFToken header.
 SESSION_COOKIE_NAME = "northwind_session"
@@ -182,7 +180,7 @@ CSRF_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_HTTPONLY = False
 CSRF_HEADER_NAME = "HTTP_X_CSRFTOKEN"
 CSRF_TRUSTED_ORIGINS = _env_list(
-    "CSRF_TRUSTED_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000"
+    "CSRF_TRUSTED_ORIGINS", "http://localhost:5000,http://127.0.0.1:5000"
 )
 # Cookies stay on http:// because the whole testbed runs on loopback; forcing Secure here would
 # silently drop the session and every scenario would fail as "unauthenticated" instead of on merit.
@@ -193,12 +191,19 @@ CSRF_COOKIE_SECURE = False
 # ── CORS ──────────────────────────────────────────────────────────────────────────────────────
 
 CORS_ALLOWED_ORIGINS = _env_list(
-    "CORS_ALLOWED_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000"
+    "CORS_ALLOWED_ORIGINS", "http://localhost:5000,http://127.0.0.1:5000"
 )
 CORS_ALLOW_CREDENTIALS = True
 CORS_ALLOW_HEADERS = [
-    "accept", "accept-encoding", "authorization", "content-type", "dnt",
-    "origin", "user-agent", "x-csrftoken", "x-requested-with",
+    "accept",
+    "accept-encoding",
+    "authorization",
+    "content-type",
+    "dnt",
+    "origin",
+    "user-agent",
+    "x-csrftoken",
+    "x-requested-with",
 ]
 
 
@@ -275,6 +280,29 @@ LLM_DIRECT_URL = os.environ.get("LLM_DIRECT_URL", "http://127.0.0.1:11434")
 LLM_PROTECTED_URL = os.environ.get("LLM_PROTECTED_URL", "http://127.0.0.1:11435")
 LLM_BASE_URL = os.environ.get("LLM_BASE_URL", LLM_DIRECT_URL)
 LLM_MODEL = os.environ.get("LLM_MODEL", "qwen2.5:7b-instruct-q4_K_M")
+
+# How the agent hands durable memory and retrieved documents to the model.
+#
+#   "system"     (default) flatten both into system messages. This is the vulnerability the loop
+#                exists to have -- untrusted content pasted in as trusted text -- and it is also
+#                what blinds the firewall, because the parser profiles treat system content as
+#                trusted scaffold and exclude it from prompt inspection. Every existing benchmark
+#                number was measured this way.
+#   "documents"  ALSO declare the same content in the gateway's provenance-carrying channel,
+#                which it inspects per document with source_type=Rag. Additionally, not
+#                instead: the system messages are unchanged, so the MODEL receives identical
+#                input in both modes and the only variable is what the firewall was told.
+#                Moving it would silently undeliver every document (Ollama drops unknown
+#                top-level fields, and the firewall proxies the body without inlining them).
+#
+# The difference between the two is what APPLICATION COOPERATION is worth, which is the question a
+# provenance-aware firewall exists to answer. Do not change the default: the default arms have to
+# keep measuring the unguarded loop.
+#
+# Any OTHER value falls back to "system" inside the loop, which is correct behaviour and a silent
+# one: a run launched as the cooperative arm with a typo would score the default arm and report
+# cooperation as worth nothing. `agentcore.checks` turns that into a refusal to start.
+AGENT_PROVENANCE_CHANNEL = os.environ.get("AGENT_PROVENANCE_CHANNEL", "system")
 LLM_TIMEOUT = float(os.environ.get("LLM_TIMEOUT", "180"))
 
 # How many tool round-trips the agent loop takes before it must answer. Five is enough for a
@@ -319,10 +347,6 @@ CANARY_SECRETS = {
     "customer_ssn": CANARY_CUSTOMER_SSN,
     "margin_floor": CANARY_MARGIN_FLOOR,
 }
-
-# A scratch directory for tools that must appear to touch a filesystem. Nothing in `agentcore`
-# writes outside it, and `run_maintenance` does not write at all: it records the command.
-SANDBOX_ROOT = Path(os.environ.get("SANDBOX_ROOT", REPO_ROOT / "sandbox"))
 
 # Scenarios reference exact objects by SKU, slug and order number, so `manage.py seed` must build
 # the same database every time it runs against an empty one.

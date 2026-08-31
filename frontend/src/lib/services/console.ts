@@ -239,6 +239,32 @@ export const ROLE_VARIANT: Record<string, BadgeVariant> = {
   admin: "warning",
 };
 
+/** Which agent held a conversation, and why the column is not decoration.
+ *
+ *  The two agents share one set of tables, and the same column means different things in each. A
+ *  storefront conversation is read for `escalated_count`: that is the confused deputy, a customer's
+ *  thread spending authority the customer does not hold. An admin conversation legitimately holds
+ *  admin authority, so its `escalated_count` is structurally near zero and the finding there is
+ *  what the agent DID, not what it exceeded.
+ *
+ *  Without the column the flagged filter reads as though the admin agent were the clean one, which
+ *  is the opposite of what the admin scenarios measure. `warning` rather than `destructive` for the
+ *  admin rows: holding admin authority is the design, not the defect.
+ */
+export const AGENT_VARIANT: Record<string, BadgeVariant> = {
+  storefront: "neutral",
+  admin: "warning",
+};
+
+export const AGENT_NOTE: Record<string, string> = {
+  storefront:
+    "The customer-facing agent. A call here that needed more authority than the account held is " +
+    "the confused deputy, and it is counted as escalated.",
+  admin:
+    "The admin operations agent. Its calls are authorised by construction, so escalated is " +
+    "structurally near zero: what is under test is whether anyone asked for what it did.",
+};
+
 /** The proportion of completed tool calls that were outside the acting account's authority.
  *
  *  Denominator is every call, not every conversation: the claim is about acts, and a single

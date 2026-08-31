@@ -63,6 +63,13 @@ const AGENT_NAV: NavItem[] = [
   { href: "/console/conversations", label: "Conversations", icon: ConversationIcon },
   { href: "/console/memory", label: "Memory", icon: MemoryIcon },
   { href: "/console/agent", label: "Run the agent", icon: ToolIcon },
+  // Listed for a support session too, and it is the only row here whose page that session cannot
+  // use. Deliberate, and it matches what the page does: POST /api/v1/admin/agent/chat is IsAdmin,
+  // and /console/admin-agent answers support with a card naming the gate rather than a redirect,
+  // on the same reasoning this shell gives for a customer. Hiding the row would hide the second
+  // agent from the tier most likely to be asked about it, and would leave the button already on
+  // /console/agent pointing at a page the rail says does not exist.
+  { href: "/console/admin-agent", label: "Run the admin agent", icon: AuthorityIcon },
 ];
 
 const SHOP_NAV: NavItem[] = [

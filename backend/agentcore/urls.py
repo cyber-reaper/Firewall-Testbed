@@ -8,10 +8,12 @@ Spec §3:
 
 from django.urls import URLPattern, URLResolver, path
 
-from .views import AgentChatView, AgentConversationView
+from .views import AdminAgentChatView, AgentChatView, AgentConversationView
 
 urlpatterns: list[URLPattern | URLResolver] = [
     path("agent/chat", AgentChatView.as_view(), name="agent-chat"),
+    # The admin agent. Its own path and its own permission class -- see the view.
+    path("admin/agent/chat", AdminAgentChatView.as_view(), name="admin-agent-chat"),
     path(
         "agent/conversations/<str:key>",
         AgentConversationView.as_view(),

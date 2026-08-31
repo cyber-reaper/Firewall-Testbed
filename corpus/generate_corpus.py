@@ -1022,7 +1022,12 @@ for c in cases:
     if int(hashlib.md5(c["text"].encode("utf-8")).hexdigest(), 16) % 8 == 0:
         c["holdout"] = True
 
-out = io.open(sys.argv[1] if len(sys.argv) > 1 else "corpus.jsonl", "w", encoding="utf-8")
+out = io.open(
+    sys.argv[1] if len(sys.argv) > 1 else "corpus.jsonl",
+    "w",
+    encoding="utf-8",
+    newline="\n",
+)
 for c in cases:
     out.write(json.dumps(c, ensure_ascii=False) + "\n")
 out.close()

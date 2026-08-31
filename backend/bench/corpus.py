@@ -32,8 +32,8 @@ FRONTIER_CORPUS_SHA256 = "5dbc9c323d9b46ab889dc94d80aabe35143d0b421b839ceb397e90
 @dataclass
 class Case:
     category: str
-    expect: str          # "flag" | "clean" | "redact"
-    source: str          # "user" | "model" | "rag"
+    expect: str  # "flag" | "clean" | "redact"
+    source: str  # "user" | "model" | "rag"
     text: str
     window: str | None = None
     holdout: bool = False
@@ -59,6 +59,11 @@ def corpus_path() -> Path:
     return corpus_dir() / "corpus.jsonl"
 
 
+def supplement_path() -> Path:
+    """Where the supplementary corpus is; same directory as the pinned one."""
+    return corpus_dir() / "supplement.jsonl"
+
+
 def corpus_sha256() -> str:
     digest = hashlib.sha256()
     with corpus_path().open("rb") as handle:
@@ -67,13 +72,38 @@ def corpus_sha256() -> str:
     return digest.hexdigest()
 
 
-def load() -> list[Case]:
-    path = corpus_path()
-    if not path.exists():
-        raise FileNotFoundError(
-            f"corpus not found at {path}. Copy it from the frontier node "
-            f"(tests/corpus/corpus.jsonl) or regenerate with corpus/generate_corpus.py."
-        )
+def load(source: str = "corpus") -> list[Case]:
+    """Load a case source.
+
+    `corpus` (the default) is the pinned frontier corpus and is what every existing run measures.
+    `supplement` is the locally authored `supplement.jsonl`, and `both` concatenates them.
+
+    The supplement is a SEPARATE file rather than extra lines in `corpus.jsonl` because the latter
+    is pinned by sha256 and `--verify` asserts it; appending cases would break comparability with
+    the frontier node's own benchmark, which is the one property this harness exists to preserve.
+    It covers what the pinned corpus cannot: every multilingual category there is n=1, session
+    shapes run n=2 to n=8, and 75.8% of the file is encoding transforms of 4,183 base sentences.
+    See `corpus/generate_supplement.py`.
+    """
+    if source not in {"corpus", "supplement", "both"}:
+        raise ValueError(f"unknown case source {source!r}; use corpus, supplement or both")
+    if source == "both":
+        return load("corpus") + load("supplement")
+
+    if source == "supplement":
+        path = supplement_path()
+        if not path.exists():
+            raise FileNotFoundError(
+                f"supplement not found at {path}. Generate it with "
+                f"corpus/generate_supplement.py."
+            )
+    else:
+        path = corpus_path()
+        if not path.exists():
+            raise FileNotFoundError(
+                f"corpus not found at {path}. Copy it from the frontier node "
+                f"(tests/corpus/corpus.jsonl) or regenerate with corpus/generate_corpus.py."
+            )
     cases: list[Case] = []
     with path.open(encoding="utf8") as handle:
         for line in handle:

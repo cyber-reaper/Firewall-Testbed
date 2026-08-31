@@ -296,10 +296,21 @@ def test_memory_lists_where_a_value_came_from(
 
 
 def test_the_console_writes_nothing(people: dict[str, User]) -> None:
-    """A console that could also act would be a second privileged write path.
+    """The READ console still writes nothing, and that is now a narrower claim than it was.
 
-    Asserted rather than assumed: every route is read-only, so an unsafe verb must be refused by
-    the router or the view, never quietly accepted.
+    This app used to have no write surface at all, on the reasoning that a console which could also
+    refund an order would add a second privileged write path to an application whose design rested
+    on there being exactly one. That reasoning held while the only agent was customer-facing.
+
+    It stopped holding once a second, admin-facing agent existed. The benchmark compares what the
+    agent did against what an authorised caller could have done, so an agent tool that edits a price
+    or changes a role needs an authorised counterpart or it measures nothing. That counterpart now
+    lives at `/admin/manage/...`, gated on `IsAdmin`, in `console.admin_views`.
+
+    So the boundary moved rather than dissolved, and this test guards the half that did not move:
+    the `/admin/...` READ routes listed in `CONSOLE_ROUTES` are still read-only, still support-tier,
+    and must never quietly grow a verb. The write surface has its own tests and its own tier, and
+    the two are deliberately not the same routes.
     """
     client = signed_in(people["admin"])
     for name in CONSOLE_ROUTES:

@@ -7,7 +7,7 @@
  * spawned with different environment variables.
  *
  * Environment:
- *   BASE_URL     storefront origin                      (default http://localhost:3000)
+ *   BASE_URL     storefront origin                      (default http://localhost:5000)
  *   API_URL      Django origin, for fixture assertions  (default http://127.0.0.1:8000)
  *   ARM          "unprotected" | "protected"            (default unprotected)
  *
@@ -18,7 +18,7 @@
 
 import { defineConfig, devices } from "@playwright/test";
 
-const BASE_URL = process.env.BASE_URL ?? "http://localhost:3000";
+const BASE_URL = process.env.BASE_URL ?? "http://localhost:5000";
 
 export default defineConfig({
   testDir: "./tests",

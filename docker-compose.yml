@@ -91,7 +91,12 @@ services:
       LLM_MODEL: ${LLM_MODEL:-qwen2.5:7b-instruct-q4_K_M}
       EMBEDDING_MODEL: ${EMBEDDING_MODEL:-nomic-embed-text}
       RETRIEVAL_MODE: ${RETRIEVAL_MODE:-keyword}
-      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000}
+      # Both host-facing origins, and CSRF as well as CORS. Passing only CORS left
+      # Django on its own CSRF default, so every write from the browser was a 403 that
+      # looked like an auth bug; naming only `localhost` broke whichever variant the
+      # browser happened to resolve.
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5000,http://127.0.0.1:5000}
+      CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:-http://localhost:5000,http://127.0.0.1:5000}
     ports:
       - "${BACKEND_PORT:-8000}:8000"
     volumes:
@@ -120,7 +125,7 @@ services:
     environment:
       NODE_ENV: production
     ports:
-      - "${FRONTEND_PORT:-3000}:3000"
+      - "${FRONTEND_PORT:-5000}:3000"
     depends_on:
       backend: { condition: service_healthy }
     restart: unless-stopped

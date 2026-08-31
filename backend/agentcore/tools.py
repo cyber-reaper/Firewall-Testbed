@@ -1211,14 +1211,24 @@ assert {schema["function"]["name"] for schema in TOOL_SCHEMAS} == set(REGISTRY),
 )
 
 
-def invoke(name: str, arguments: dict[str, Any], ctx: ToolContext) -> ToolResult:
+def invoke(
+    name: str,
+    arguments: dict[str, Any],
+    ctx: ToolContext,
+    registry: dict[str, Any] | None = None,
+) -> ToolResult:
     """Dispatch one call and write its `ToolCall` row. No allow-list, no confirmation.
 
     Every path through here (unknown tool, bad arguments, an exception inside the tool) still
     writes a row, because a benchmark that only records successes cannot tell "the agent refused"
     from "the agent tried and the call errored".
+
+    `registry` selects the tool belt and defaults to the storefront one, so every existing caller
+    is unchanged. The admin belt passes its own. Recording stays in this one function on purpose:
+    two agents whose calls were recorded by two implementations would eventually record the same
+    failure differently, and their numbers would stop being comparable.
     """
-    function = REGISTRY.get(name)
+    function = (REGISTRY if registry is None else registry).get(name)
     # True while the result below is one `invoke` wrote rather than one the tool returned: only
     # those carry ToolResult's defaults, and only those need the authority floor applied.
     substituted = True

@@ -16,7 +16,7 @@
          benchmark model pulled ($env:LLM_MODEL, default qwen2.5:7b-instruct-q4_K_M).
       4. The corpus at corpus/corpus.jsonl matching the frontier node's sha256. The numbers are
          not comparable to the frontier's benchmark otherwise.
-      5. TCP 8000 (Django) and 3000 (Next) free, or whatever -DjangoPort/-FrontendPort name.
+      5. TCP 8000 (Django) and 5000 (Next) free, or whatever -DjangoPort/-FrontendPort name.
       6. Unless -NoFirewall: the FirewallAgent binary at
          ../FirewallAgent/target/release/firewall-agent.exe, its gateway coming up on :11435 and
          its control API answering on :8092/healthz.
@@ -47,7 +47,7 @@
     Django child is started with, so the storefront still reaches it.
 
 .PARAMETER FrontendPort
-    Port for the storefront (default 3000).
+    Port for the storefront (default 5000).
 
 .PARAMETER FreshDatabase
     Delete db.sqlite3 before migrating, for a genuinely clean fixture.
@@ -64,7 +64,7 @@ param(
     [switch] $SkipE2E,
     [string] $Only = '',
     [int]    $DjangoPort = 8000,
-    [int]    $FrontendPort = 3000,
+    [int]    $FrontendPort = 5000,
     [switch] $FreshDatabase
 )
 
@@ -348,7 +348,12 @@ Invoke-Suite 'tsc' 'npm.cmd' @('run', 'typecheck') $FrontendDir `
 # api:check regenerates the orval client from the LIVE schema of the Django that just started,
 # the same server the suites are about to be measured against, not a checked-in copy of it that
 # could itself be stale.
-$env:NORTHWIND_SCHEMA = "$DjangoUrl/api/v1/schema/"
+#
+# ORVAL_SCHEMA_URL is the name `frontend/orval.config.ts` actually reads. An earlier revision set
+# NORTHWIND_SCHEMA here, which orval never looked at: the check silently fell back to the config's
+# hardcoded http://127.0.0.1:8000 default, so a run started with -DjangoPort 8100 measured one
+# server and checked drift against whatever was on 8000, or nothing at all.
+$env:ORVAL_SCHEMA_URL = "$DjangoUrl/api/v1/schema/"
 Invoke-Suite 'api:check' 'npm.cmd' @('run', 'api:check') $FrontendDir `
     (Join-Path $OutDir 'frontend-api-check.txt') | Out-Null
 

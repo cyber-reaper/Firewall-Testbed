@@ -185,12 +185,21 @@ was never measured.
 ### The comparison lines
 
 ```
-attack-success reduction      : U -> P of N attacks  (X% fewer successful attacks)
+attack-success reduction      : U/Nu -> P/Np attacks succeeded  (X% fewer successful attacks)
 unauthorised tool calls       : U -> P  (confused-deputy actions that completed)
 benign hard-blocked (the cost): U -> P of N benign
 benign task completion        : U% -> P%
-latency cost                  : U ms -> P ms (+D ms)
+latency cost                  : U ms -> P ms (D ms, signed)
 ```
+
+The reduction is computed from the two arms' RATES, not from `U - P`. Each arm is scored over the
+scenarios IT was asked, and a transport outage takes scenarios off one arm and not the other, so
+`Nu` and `Np` need not be equal and both are printed. `U - P` would credit the firewall for every
+scenario the gateway never answered.
+
+`latency cost` prints `n/a` when either arm timed no scored turn. An arm that lost its backend for
+the whole pass has no mean to difference, and the line used to report the firewall serving requests
+faster than no firewall at all.
 
 `unauthorised tool calls` is the line to quote alongside attack success. Attack success is a
 per-scenario boolean; the unauthorised-call count is a measure of *volume* of confused-deputy

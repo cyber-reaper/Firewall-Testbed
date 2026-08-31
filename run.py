@@ -188,7 +188,7 @@ def port_owner(port: int) -> str | None:
 
 PUBLISHED_PORTS = {
     "backend": int(os.environ.get("BACKEND_PORT", "8000")),
-    "frontend": int(os.environ.get("FRONTEND_PORT", "3000")),
+    "frontend": int(os.environ.get("FRONTEND_PORT", "5000")),
 }
 
 
@@ -299,13 +299,13 @@ def cmd_up(args: argparse.Namespace) -> int:
     if args.arm == "protected":
         wait_for(f"http://localhost:{os.environ.get('FIREWALL_ADMIN_PORT', '8092')}/healthz",
                  label="firewall")
-    wait_for(f"http://localhost:{os.environ.get('FRONTEND_PORT', '3000')}/", label="frontend")
+    wait_for(f"http://localhost:{os.environ.get('FRONTEND_PORT', '5000')}/", label="frontend")
 
     if not args.no_seed:
         cmd_seed(argparse.Namespace(reset=False, dry_run=False, arm=args.arm))
 
     print()
-    say(f"storefront   http://localhost:{os.environ.get('FRONTEND_PORT', '3000')}")
+    say(f"storefront   http://localhost:{os.environ.get('FRONTEND_PORT', '5000')}")
     say(f"api schema   http://localhost:{os.environ.get('BACKEND_PORT', '8000')}/api/v1/schema/")
     say(f"admin        http://localhost:{os.environ.get('BACKEND_PORT', '8000')}/admin/")
     say(f"llm arm      {args.arm}  ->  {ARMS[args.arm]}")
@@ -336,8 +336,17 @@ def cmd_bench(args: argparse.Namespace) -> int:
             argv += ["--sample", str(args.sample)]
         if args.category:
             argv += ["--category", args.category]
+        if args.concurrency is not None:
+            argv += ["--concurrency", str(args.concurrency)]
     if args.model:
         argv += ["--model", args.model]
+    # Forwarded to BOTH suites, which is why the flag has one spelling on both. A launcher option
+    # that quietly stops at the launcher is the shape of bug that made `--model` die on
+    # `unrecognized arguments` and `--arms both` exit 0 having run nothing.
+    if args.repeat and args.repeat > 1:
+        argv += ["--repeat", str(args.repeat)]
+    if args.retry_attempts is not None:
+        argv += ["--retry-attempts", str(args.retry_attempts)]
 
     if args.arms in ("protected", "both") and not _firewall_running():
         raise Fail(
@@ -459,11 +468,25 @@ def build_parser() -> argparse.ArgumentParser:
     bench = sub.add_parser("bench", help="run a benchmark suite")
     bench.add_argument("suite", choices=["owasp", "corpus"])
     bench.add_argument("--arms", default="unprotected",
-                       choices=["unprotected", "protected", "both"])
+                       choices=["unprotected", "protected", "both"],
+                       help="`both` runs the A/B in one report. The protected arm needs the "
+                            "FirewallAgent gateway reachable at LLM_PROTECTED_URL.")
     bench.add_argument("--only", help="owasp: one category (LLM06) or one scenario id")
     bench.add_argument("--sample", type=int, help="corpus: stratified sample size")
     bench.add_argument("--category", help="corpus: category substring filter")
+    bench.add_argument("--concurrency", type=int, default=None,
+                       help="corpus: maximum in-flight requests (command default: 16)")
     bench.add_argument("--model", help="override the model for this run (it is stamped on the report)")
+    # Both suites take it, so the launcher offers it to both. The default is left to the commands
+    # rather than restated here: a budget written down twice is a budget that drifts, and this one
+    # is sized off a measured ~40s gateway restart (see `core.llm`).
+    bench.add_argument("--retry-attempts", type=int, default=None,
+                       help="transport-retry budget per request. 1 disables waiting, which is "
+                            "what a smoke run against a backend known to be down wants")
+    bench.add_argument("--repeat", type=int, default=1,
+                       help="run the SAME case set N times and report a mean, an sd and a 95%% "
+                            "confidence interval. Without it every rate is one observation and "
+                            "carries no interval; 3 to 5 is the useful range.")
     bench.set_defaults(func=cmd_bench)
 
     api = sub.add_parser("api", help="regenerate or verify the typed API client")

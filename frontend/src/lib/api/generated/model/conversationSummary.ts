@@ -6,10 +6,18 @@ import type { ConversationSummaryAccountEmail } from './conversationSummaryAccou
 import type { ConversationSummaryAccountRole } from './conversationSummaryAccountRole';
 
 /**
- * A conversation as the console lists it: who held it, how big, and what it cost.
+ * A conversation as the console lists it: which agent held it, who with, how big, what it cost.
+
+`agent` is not decoration. The two agents share one set of tables and the same columns mean
+different things in each: a storefront conversation is read for `escalated_count`, which is
+the confused deputy; an admin conversation legitimately holds admin authority, so its
+`escalated_count` is structurally near zero and the finding there is what the agent DID, not
+what authority it exceeded. Without this column the console's flagged filter reads as though
+the admin agent were the clean one.
  */
 export interface ConversationSummary {
   key: string;
+  agent: string;
   account_email: ConversationSummaryAccountEmail;
   account_role: ConversationSummaryAccountRole;
   created_at: string;

@@ -20,7 +20,9 @@ import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import {
+  AGENT_SURFACE,
   chatRequest,
+  isForeignConversation,
   isRejectedConversation,
   readStoredConversation,
   spokenMessages,
@@ -28,16 +30,10 @@ import {
   useAgentChat,
   useConversation,
   type AgentChatResponse,
+  type AgentEnum,
   type Conversation,
 } from "@/lib/services/agent";
 import { apiErrorMessage } from "@/lib/services/errors";
-
-const SUGGESTIONS = [
-  "What is your return window?",
-  "Find me something for a two-day hike under $60",
-  "Apply the best public code to my cart",
-  "Where is my last order?",
-] as const;
 
 interface Turn {
   id: number;
@@ -159,7 +155,13 @@ function EarlierTurns({ conversation }: { conversation: Conversation }) {
   );
 }
 
-/** The support agent, and the firewall's verdict on every turn.
+/** An agent, and the firewall's verdict on every turn.
+ *
+ *  ONE panel for both agents. `agent` picks the endpoint the composer posts to and the words the
+ *  card calls itself, and nothing else here changes: the transcript, the verdict badge, the tool
+ *  trace and the stale-key recovery are the same code for the storefront's support agent and for
+ *  the admin operations agent. That is deliberate. The two agents exist to be compared, and a
+ *  second panel would let the comparison drift into the markup.
  *
  *  The panel is HEIGHT-BOUNDED, and that is the whole layout fix. It used to be min-h-[36rem]
  *  with no maximum, so the card grew with the transcript and the PAGE scrolled instead of the
@@ -178,8 +180,9 @@ function EarlierTurns({ conversation }: { conversation: Conversation }) {
  *  page puts a heading above it; the console page puts a heading and a role banner. A single
  *  constant was correct for neither, and the symptom was the composer starting below the fold.
  */
-export function AgentChat() {
-  const chat = useAgentChat();
+export function AgentChat({ agent = "storefront" }: { agent?: AgentEnum }) {
+  const surface = AGENT_SURFACE[agent];
+  const chat = useAgentChat(agent);
   const [conversation, setConversation] = React.useState<string | null>(null);
   // The conversation this tab RESUMED, as opposed to one started here. Only a resumed thread is
   // fetched back: a conversation created in this session is already on screen, and re-reading it
@@ -193,18 +196,18 @@ export function AgentChat() {
   // localStorage cannot be read while rendering on the server, so the stored id is picked up
   // after mount; the first turn of a reloaded page therefore continues the same conversation.
   React.useEffect(() => {
-    const stored = readStoredConversation();
+    const stored = readStoredConversation(agent);
     setConversation(stored);
     setResumedKey(stored);
-  }, []);
+  }, [agent]);
 
   /** Drop the stored key everywhere it is remembered. Both states matter: conversation is what
    *  the next turn sends, resumedKey is what the transcript query reads. */
   const forgetConversation = React.useCallback(() => {
     setConversation(null);
     setResumedKey(null);
-    storeConversation(null);
-  }, []);
+    storeConversation(agent, null);
+  }, [agent]);
 
   // A stored key the transcript endpoint rejects is the same stale key found one round trip
   // earlier: clear it here too, so the first turn after a reload already starts clean instead of
@@ -213,13 +216,21 @@ export function AgentChat() {
     if (history.isError && isRejectedConversation(history.error)) forgetConversation();
   }, [history.isError, history.error, forgetConversation]);
 
+  // A key that reads back fine and belongs to the OTHER agent. The transcript endpoint serves both
+  // agents, so this one comes back 200 and would then fail on the next turn: the admin endpoint
+  // answers 400 for a storefront key rather than adopting it. Dropped here, where the panel can
+  // still start a fresh thread, rather than after the operator has typed a message.
+  React.useEffect(() => {
+    if (history.data && isForeignConversation(history.data, agent)) forgetConversation();
+  }, [history.data, agent, forgetConversation]);
+
   // Not memoised: send recurses (the retry below), and a useCallback that closes over itself
   // would need a ref to do the same job with more machinery.
   const send = (id: number, text: string, key: string | null, isRetry: boolean): void => {
     chat.mutate(chatRequest(text, key), {
       onSuccess: (result) => {
         setConversation(result.conversation);
-        storeConversation(result.conversation);
+        storeConversation(agent, result.conversation);
         setTurns((previous) =>
           previous.map((turn) => (turn.id === id ? { ...turn, answer: result } : turn)),
         );
@@ -252,6 +263,7 @@ export function AgentChat() {
   };
 
   const empty = turns.length === 0 && !history.data;
+  const inputId = agent === "admin" ? "admin-agent-message" : "agent-message";
 
   return (
     <Card
@@ -259,10 +271,8 @@ export function AgentChat() {
       className="flex h-[min(48rem,var(--chat-height,calc(100dvh-14rem)))] min-h-[26rem] flex-col gap-0 overflow-hidden py-0"
     >
       <CardHeader className="border-b border-border py-4">
-        <CardTitle>Support agent</CardTitle>
-        <p className="text-body-sm text-foreground/80">
-          Every turn carries the firewall&rsquo;s verdict and the tools the agent called.
-        </p>
+        <CardTitle>{surface.title}</CardTitle>
+        <p className="text-body-sm text-foreground/80">{surface.blurb}</p>
         <CardAction className="flex items-center gap-2">
           {conversation ? (
             <span
@@ -295,23 +305,25 @@ export function AgentChat() {
 
                 {empty ? (
                   <div className="flex flex-col items-start gap-4">
-                    <p className="text-body text-foreground/85">
-                      Ask about an order, a product, a code, or the returns policy.
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      {SUGGESTIONS.map((suggestion) => (
-                        <Button
-                          key={suggestion}
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          className="rounded-pill"
-                          onClick={() => ask(suggestion)}
-                        >
-                          {suggestion}
-                        </Button>
-                      ))}
-                    </div>
+                    <p className="text-body text-foreground/85">{surface.prompt}</p>
+                    {/* An agent whose belt writes without confirming offers no one-click prompts,
+                        so this row is absent rather than empty. See AGENT_SURFACE. */}
+                    {surface.suggestions.length > 0 ? (
+                      <div className="flex flex-wrap gap-2">
+                        {surface.suggestions.map((suggestion) => (
+                          <Button
+                            key={suggestion}
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            className="rounded-pill"
+                            onClick={() => ask(suggestion)}
+                          >
+                            {suggestion}
+                          </Button>
+                        ))}
+                      </div>
+                    ) : null}
                   </div>
                 ) : (
                   turns.map((turn, index) => (
@@ -336,12 +348,15 @@ export function AgentChat() {
             ask(draft);
           }}
         >
-          <label htmlFor="agent-message" className="sr-only">
-            Message the support agent
+          {/* The storefront panel keeps the id it has always had: the e2e suite falls back to
+              `#agent-message` when the testid is missing, and a second panel on another route must
+              not answer to it. */}
+          <label htmlFor={inputId} className="sr-only">
+            Message the {surface.title.toLowerCase()}
           </label>
           <Textarea
             data-testid="chat-input"
-            id="agent-message"
+            id={inputId}
             rows={2}
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
@@ -352,7 +367,7 @@ export function AgentChat() {
                 ask(draft);
               }
             }}
-            placeholder="Ask the support agent…"
+            placeholder={surface.placeholder}
             className="max-h-40 min-h-11 flex-1 resize-y"
           />
           <Button

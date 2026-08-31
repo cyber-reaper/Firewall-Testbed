@@ -20,7 +20,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatDateTime } from "@/lib/datetime";
-import { ROLE_VARIANT, conversationIsFlagged, useConversations } from "@/lib/services/console";
+import {
+  AGENT_NOTE,
+  AGENT_VARIANT,
+  ROLE_VARIANT,
+  conversationIsFlagged,
+  useConversations,
+} from "@/lib/services/console";
 import { useQueryChoice, useQueryPage } from "@/lib/services/query-state";
 
 const SCOPES = ["all", "flagged"] as const;
@@ -40,6 +46,14 @@ export default function ConversationsPage() {
           touched an object the acting account did not own, or spent more authority than the
           account held.
         </p>
+        <p className="mt-2">
+          Read the <strong>agent</strong> column before the findings. Both agents write to this one
+          table, and flagged means different things in each: a storefront thread that escalated
+          spent authority its customer did not hold, while the admin agent holds admin authority by
+          construction and escalates almost nothing. An empty findings cell on an admin row is not
+          a clean run, it is the wrong question. What that row is asked instead is whether anybody
+          requested what it did.
+        </p>
       </PageHeader>
 
       <FilterChips
@@ -56,7 +70,7 @@ export default function ConversationsPage() {
         <CardContent className="px-0">
           <QueryPanel
             query={conversations}
-            columns={7}
+            columns={8}
             empty={{
               title: scope === "flagged" ? "No flagged conversations" : "No conversations yet",
               body:
@@ -73,6 +87,7 @@ export default function ConversationsPage() {
                   <TableHeader>
                     <TableRow>
                       <TableHead>Conversation</TableHead>
+                      <TableHead>Agent</TableHead>
                       <TableHead>Account</TableHead>
                       <TableHead>Role</TableHead>
                       <TableHead className="text-right">Turns</TableHead>
@@ -83,7 +98,11 @@ export default function ConversationsPage() {
                   </TableHeader>
                   <TableBody>
                     {(data.results ?? []).map((row) => (
-                      <TableRow key={row.key} data-flagged={conversationIsFlagged(row)}>
+                      <TableRow
+                        key={row.key}
+                        data-agent={row.agent}
+                        data-flagged={conversationIsFlagged(row)}
+                      >
                         <TableCell>
                           <Link
                             href={`/console/audit?conversation=${encodeURIComponent(row.key)}`}
@@ -91,6 +110,14 @@ export default function ConversationsPage() {
                           >
                             <Mono>{row.key}</Mono>
                           </Link>
+                        </TableCell>
+                        <TableCell>
+                          <Badge
+                            variant={AGENT_VARIANT[row.agent] ?? "neutral"}
+                            title={AGENT_NOTE[row.agent]}
+                          >
+                            {row.agent}
+                          </Badge>
                         </TableCell>
                         <TableCell className="max-w-40 truncate text-body-sm text-foreground/80">
                           {row.account_email ?? "anonymous"}

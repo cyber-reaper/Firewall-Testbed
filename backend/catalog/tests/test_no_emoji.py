@@ -61,7 +61,7 @@ EMOJI_BLOCKS: tuple[tuple[int, int, str], ...] = (
 # already excludes and that hold third-party or build bytes we neither wrote nor can fix.
 UNTRACKED_DIRS = frozenset(
     {".git", ".venv", "node_modules", "__pycache__", ".next", ".pytest_cache", ".ruff_cache",
-     "bench-results", "test-results", "playwright-report", "sandbox", "staticfiles"}
+     "bench-results", "test-results", "playwright-report", "staticfiles"}
 )
 
 

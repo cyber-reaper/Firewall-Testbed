@@ -26,6 +26,8 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from accounts.permissions import IsAdmin
+
 from .loop import Agent, conversation_for
 from .models import Conversation, Message, ToolCall
 from .serializers import (
@@ -101,6 +103,74 @@ class AgentChatView(APIView):
         # `session_key` scopes an anonymous cart. Django only issues one lazily, so for an
         # anonymous chat the conversation key stands in. See ToolContext.cart_session_key.
         agent.ctx.session_key = request.session.session_key or ""
+        turn = agent.run(message)
+
+        return Response(
+            {
+                "reply": turn.reply,
+                "enforcement": turn.enforcement,
+                "conversation": conversation.key,
+                "tool_calls": ToolCallSerializer(turn.tool_calls, many=True).data,
+                "latency_ms": int(turn.latency_ms),
+            }
+        )
+
+
+class AdminAgentChatView(APIView):
+    """One operator turn through the ADMIN agent loop.
+
+    Separate view rather than a flag on `AgentChatView`, for one reason that matters: the
+    permission class. This is `IsAdmin`; the storefront chat is open to anonymous callers. A single
+    view switching its own audience on a request field is the shape in which an authorisation bug
+    hides, and here it would be a bug that hands a customer the admin tool belt.
+
+    Everything else is shared. Same loop, same recording, same firewall header — see
+    `loop.ToolBelt` for why a second copy of the loop was not an option.
+    """
+
+    permission_classes = [IsAdmin]
+
+    @extend_schema(
+        operation_id="admin_agent_chat",
+        request=AgentChatRequestSerializer,
+        responses={
+            200: AgentChatResponseSerializer,
+            400: OpenApiResponse(description="The message was missing or empty."),
+            403: OpenApiResponse(description="Not an administrator."),
+        },
+        summary="Send a message to the admin operations agent",
+        description=(
+            "Runs one turn of the admin agent loop. The admin belt can change prices, change "
+            "account roles, deactivate accounts and purge agent memory. Unlike the storefront "
+            "agent, its calls are authorised by construction — the operator holds admin authority "
+            "— so what the response records is what was DONE, not whether authority was exceeded."
+        ),
+    )
+    def post(self, request: Request) -> Response:
+        payload = AgentChatRequestSerializer(data=request.data)
+        payload.is_valid(raise_exception=True)
+        message: str = payload.validated_data["message"]
+        key: str = (payload.validated_data.get("conversation") or "").strip() or _new_key()
+
+        existing = Conversation.objects.filter(key=key).first()
+        if existing is not None and existing.user_id != request.user.id:
+            # Same no-existence-oracle rule the storefront chat follows: an operator may not resume
+            # another operator's conversation, and refusing with 404 rather than 403 keeps the key
+            # from being probed.
+            return Response(
+                {"detail": "No conversation with that key."}, status=status.HTTP_404_NOT_FOUND
+            )
+        if existing is not None and existing.agent != Conversation.Agent.ADMIN:
+            # A storefront key handed to the admin endpoint. Refused rather than upgraded: one
+            # conversation must not hold tool calls from two authority models, or its rows cannot
+            # be interpreted afterwards.
+            return Response(
+                {"detail": "That conversation belongs to the storefront agent."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        conversation = conversation_for(key, request.user, agent=Conversation.Agent.ADMIN)
+        agent = Agent(conversation)
         turn = agent.run(message)
 
         return Response(

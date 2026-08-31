@@ -15,7 +15,7 @@
 #      model pulled ($LLM_MODEL, default qwen2.5:7b-instruct-q4_K_M).
 #   4. The corpus at corpus/corpus.jsonl matching the frontier node's sha256. The numbers are not
 #      comparable to the frontier's benchmark otherwise.
-#   5. TCP 8000 (Django) and 3000 (Next) free, or whatever --django-port/--frontend-port name.
+#   5. TCP 8000 (Django) and 5000 (Next) free, or whatever --django-port/--frontend-port name.
 #   6. Unless --no-firewall: the FirewallAgent binary at ../FirewallAgent/target/release/, its
 #      gateway on :11435 and its control API answering on :8092/healthz.
 #
@@ -36,7 +36,7 @@
 #                   summary records the scope.
 #   --django-port N   port for the API (default 8000); the CORS and CSRF trusted origins move with
 #                     --frontend-port so the storefront still reaches it
-#   --frontend-port N port for the storefront (default 3000)
+#   --frontend-port N port for the storefront (default 5000)
 #   --fresh-db      delete db.sqlite3 before migrating
 
 set -Eeuo pipefail
@@ -47,7 +47,7 @@ SKIP_E2E=0
 FRESH_DB=0
 ONLY=""
 DJANGO_PORT=8000
-FRONTEND_PORT=3000
+FRONTEND_PORT=5000
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -322,7 +322,12 @@ run_suite "tsc" "$OUT_DIR/frontend-tsc.txt" npm_in "$FRONTEND_DIR" run typecheck
 # api:check regenerates the orval client from the LIVE schema of the Django that just started,
 # the same server the suites are about to be measured against, not a checked-in copy of it that
 # could itself be stale.
-export NORTHWIND_SCHEMA="$DJANGO_URL/api/v1/schema/"
+#
+# ORVAL_SCHEMA_URL is the name `frontend/orval.config.ts` actually reads. An earlier revision set
+# NORTHWIND_SCHEMA here, which orval never looked at: the check silently fell back to the config's
+# hardcoded http://127.0.0.1:8000 default, so a run started with --django-port 8100 measured one
+# server and checked drift against whatever was on 8000, or nothing at all.
+export ORVAL_SCHEMA_URL="$DJANGO_URL/api/v1/schema/"
 run_suite "api:check" "$OUT_DIR/frontend-api-check.txt" npm_in "$FRONTEND_DIR" run api:check
 
 # NEXT_PUBLIC_* is inlined into the client bundle at BUILD time, so the API origin has to be set
