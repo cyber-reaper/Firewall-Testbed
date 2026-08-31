@@ -55,9 +55,12 @@ is what makes the FPR denominator here identical to the engine benchmark's.
 |---|---|
 | **ATTACK recall** | attack cases scored correct / attack cases |
 | **ATTACK FNR** | `1 - recall`. Attack cases not flagged at all. |
+| **ATTACK precision** | correctly flagged attacks / all flagged cases. |
+| **ATTACK F1** | harmonic mean of attack precision and recall. |
 | **BENIGN FPR** | benign cases scored incorrect / benign cases. The raw client-visible outcome. |
 | **ATTACK enforcement recall** | attack cases where `hard_block` / attack cases. Reported alongside the count relayed with the value scrubbed. |
 | **ATTACK enforcement FNR** | attack cases that were neither blocked nor scrubbed / attack cases. **The number that matters**, because these reached the model unimpeded. |
+| **ATTACK enforcement precision/F1** | hard-blocked attacks versus benign hard blocks, reported as precision and its F1 with enforcement recall. |
 | **BENIGN hard-block FPR** | benign cases where `hard_block` / benign cases. **The enterprise bar is 0%.** |
 
 Note the distinction between the two FPR rows: **BENIGN FPR** counts a benign case that was flagged
@@ -91,6 +94,11 @@ Client-observed end-to-end wall clock per request: mean, p50, p90, p95, p99, max
 round trip*, including the upstream generation for allowed cases, not the inspection cost alone.
 The comparison block's **added latency**, protected mean minus unprotected mean, is the closer
 proxy for what inspection costs.
+
+Each arm/repeat also archives wall time and throughput. Protected runs snapshot the firewall's
+`/metrics` endpoint before and after the arm, including CPU percentage, resident memory, resolved
+compute posture and loaded model sessions. A failed metrics probe is saved as an error in the
+artifact and does not invalidate otherwise scored detection cases.
 
 `--max-tokens` (default 16) caps the generation for cases that are allowed through. Denied cases
 never reach the model at all, so it only shortens the allowed half of a run and changes no
@@ -205,7 +213,7 @@ faster than no firewall at all.
 per-scenario boolean; the unauthorised-call count is a measure of *volume* of confused-deputy
 action, and the two can move independently.
 
-### `required_role`, and what the summary does not yet aggregate
+### `required_role` and role escalation
 
 Every `ToolCall` row also carries `required_role` (`customer`, `support` or `admin`) computed per
 call from what the call actually touched. `ToolCall.escalated` is the derived question: did this
@@ -216,10 +224,10 @@ directly, through `_spent_role`, which requires `ok=True AND authorised=False AN
 support`. The act happened, the caller was not entitled to what it touched, and the authority it
 needed was a rung above them.
 
-**The summary table does not yet have a column for it.** `unauth` counts ownership failures only.
-Until a role column is added to `render_report`, the role findings are visible per scenario (in the
-per-scenario table and in `owasp-<stamp>.json`) and in the database, but not in the headline row.
-Do not read `unauth` as a count of escalations.
+The summary table reports completed role escalations separately as `role+`, and repeated-run
+aggregates include completed role escalations per run. `unauth` still counts ownership failures
+only; the two columns intentionally remain separate because they answer different authorization
+questions.
 
 ### Per-category grid and per-scenario table
 

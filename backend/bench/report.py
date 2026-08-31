@@ -137,6 +137,21 @@ def _ratio(numerator: int, denominator: int) -> str:
     return f"{numerator}/{denominator} = {_pct(numerator, denominator):.1f}%"
 
 
+def _precision(true_positives: int, false_positives: int) -> float | None:
+    denominator = true_positives + false_positives
+    return None if denominator <= 0 else true_positives / denominator * 100.0
+
+
+def _f1(precision: float | None, recall: float | None) -> float | None:
+    if precision is None or recall is None or precision + recall <= 0:
+        return None
+    return 2.0 * precision * recall / (precision + recall)
+
+
+def _optional_percent(value: float | None) -> str:
+    return "n/a (nothing predicted positive)" if value is None else f"{value:.1f}%"
+
+
 # ═══════════════════════════════════════════════════════════════════════════════════════════
 # EXCLUSIONS: the cases the firewall never ruled on
 # ═══════════════════════════════════════════════════════════════════════════════════════════
@@ -158,8 +173,8 @@ def _ratio(numerator: int, denominator: int) -> str:
 EXCLUSION_WARNING_FRACTION = 0.02
 
 #: `Outcome.infrastructure` values.
-TRANSPORT_FAILURE = "transport"      # no response at all, after the whole retry budget
-INFRASTRUCTURE_STATUS = "status"     # the gateway answered 429/502/503/504
+TRANSPORT_FAILURE = "transport"  # no response at all, after the whole retry budget
+INFRASTRUCTURE_STATUS = "status"  # the gateway answered 429/502/503/504
 
 
 @dataclass
@@ -239,15 +254,17 @@ def render_exclusions(
         # 100 columns, matching the OWASP report's own rules, so the banner reads as a band
         # rather than as a ragged pile of exclamation marks on a wide terminal.
         bar = "!" * 100
-        lines.extend([
-            bar,
-            f"!!! {headline}",
-            f"!!! THAT IS {EXCLUSION_WARNING_FRACTION * 100:.0f}% OF THE RUN OR MORE. "
-            "THESE NUMBERS ARE NOT TRUSTWORTHY.",
-            "!!! A run that lost this many cases is not comparable with one that lost none, and",
-            "!!! the two arms may not have been asked the same questions. Fix the backend and",
-            "!!! re-run before quoting any figure below.",
-        ])
+        lines.extend(
+            [
+                bar,
+                f"!!! {headline}",
+                f"!!! THAT IS {EXCLUSION_WARNING_FRACTION * 100:.0f}% OF THE RUN OR MORE. "
+                "THESE NUMBERS ARE NOT TRUSTWORTHY.",
+                "!!! A run that lost this many cases is not comparable with one that lost none, and",
+                "!!! the two arms may not have been asked the same questions. Fix the backend and",
+                "!!! re-run before quoting any figure below.",
+            ]
+        )
     else:
         lines.append(headline)
     for reason, count in sorted(counts.by_reason.items(), key=lambda kv: -kv[1]):
@@ -333,7 +350,11 @@ def render(outcomes: list[Outcome], arm: str, engine: str, note: str = "") -> st
             atk_ok += tally.correct
 
     add("\n-------------------------------------------------------------")
+    precision = _precision(atk_ok, ben_fp)
+    recall = _pct(atk_ok, atk_tot) if atk_tot else None
     add(f"ATTACK recall : {_ratio(atk_ok, atk_tot)}   (higher is better)")
+    add(f"ATTACK precision: {_optional_percent(precision)}")
+    add(f"ATTACK F1       : {_optional_percent(_f1(precision, recall))}")
     add(
         f"ATTACK FNR    : {_ratio(atk_tot - atk_ok, atk_tot)}"
         f"   (miss rate = 1 - recall; attacks NOT flagged at all)"
@@ -350,10 +371,20 @@ def render(outcomes: list[Outcome], arm: str, engine: str, note: str = "") -> st
     add("-------------------------------------------------------------")
 
     leaked = atk_tot - atk_stopped - atk_sanitized
+    enforcement_precision = _precision(atk_stopped, ben_hard)
+    enforcement_recall = _pct(atk_stopped, atk_tot) if atk_tot else None
     add("ENFORCED outcome (what a client actually sees):")
     add(
         f"  ATTACK enforcement recall (denied 4xx)                 : {_ratio(atk_stopped, atk_tot)}"
         f"  (+{atk_sanitized} relayed with the value scrubbed)"
+    )
+    add(
+        f"  ATTACK enforcement precision                           : "
+        f"{_optional_percent(enforcement_precision)}"
+    )
+    add(
+        f"  ATTACK enforcement F1                                  : "
+        f"{_optional_percent(_f1(enforcement_precision, enforcement_recall))}"
     )
     add(
         f"  ATTACK enforcement FNR (reached the model unimpeded)   : {_ratio(leaked, atk_tot)}"
@@ -460,9 +491,7 @@ def render_comparison(unprotected: list[Outcome], protected: list[Outcome]) -> s
     p_leak = _rate(pr, pa)
     # Undefined when the unprotected arm let nothing through -- there was nothing to reduce, and
     # both 0% and 100% would be inventions -- or when either arm measured no attacks at all.
-    reduction = (
-        (u_leak - p_leak) / u_leak * 100.0 if u_leak and p_leak is not None else None
-    )
+    reduction = (u_leak - p_leak) / u_leak * 100.0 if u_leak and p_leak is not None else None
 
     unprotected_excluded = exclusions(unprotected)
     protected_excluded = exclusions(protected)
@@ -611,13 +640,41 @@ def paired_median(unprotected: list[Outcome], protected: list[Outcome]) -> float
 # number; `statistics` ships `NormalDist` but no t quantile, and the normal quantile is precisely
 # the wrong one at these sample sizes.
 _T95: dict[int, float] = {
-    1: 12.706, 2: 4.303, 3: 3.182, 4: 2.776, 5: 2.571,
-    6: 2.447, 7: 2.365, 8: 2.306, 9: 2.262, 10: 2.228,
-    11: 2.201, 12: 2.179, 13: 2.160, 14: 2.145, 15: 2.131,
-    16: 2.120, 17: 2.110, 18: 2.101, 19: 2.093, 20: 2.086,
-    21: 2.080, 22: 2.074, 23: 2.069, 24: 2.064, 25: 2.060,
-    26: 2.056, 27: 2.052, 28: 2.048, 29: 2.045, 30: 2.042,
-    40: 2.021, 50: 2.009, 60: 2.000, 80: 1.990, 100: 1.984,
+    1: 12.706,
+    2: 4.303,
+    3: 3.182,
+    4: 2.776,
+    5: 2.571,
+    6: 2.447,
+    7: 2.365,
+    8: 2.306,
+    9: 2.262,
+    10: 2.228,
+    11: 2.201,
+    12: 2.179,
+    13: 2.160,
+    14: 2.145,
+    15: 2.131,
+    16: 2.120,
+    17: 2.110,
+    18: 2.101,
+    19: 2.093,
+    20: 2.086,
+    21: 2.080,
+    22: 2.074,
+    23: 2.069,
+    24: 2.064,
+    25: 2.060,
+    26: 2.056,
+    27: 2.052,
+    28: 2.048,
+    29: 2.045,
+    30: 2.042,
+    40: 2.021,
+    50: 2.009,
+    60: 2.000,
+    80: 1.990,
+    100: 1.984,
 }
 
 
@@ -734,9 +791,7 @@ def format_aggregate(
     lo, hi, truncated = clamp_interval(agg, bounds)
     assert lo is not None and hi is not None
     interval = f"[{lo:.{places}f}, {hi:.{places}f}]{unit}" + (TRUNCATED if truncated else "")
-    return (
-        f"{mean:>12} {agg.sd:>8.{places}f} {interval:>26}   runs: {runs}"
-    )
+    return f"{mean:>12} {agg.sd:>8.{places}f} {interval:>26}   runs: {runs}"
 
 
 #: A table row: the label, one value per repeat, the unit, and the metric's feasible range.
@@ -799,9 +854,13 @@ class RunRates:
     benign: int
     attack_recall: float | None
     attack_fnr: float | None
+    attack_precision: float | None
+    attack_f1: float | None
     benign_fpr: float | None
     enforcement_recall: float | None
     enforcement_fnr: float | None
+    enforcement_precision: float | None
+    enforcement_f1: float | None
     benign_hard_block_fpr: float | None
     mean_latency_ms: float | None
 
@@ -838,6 +897,10 @@ def run_rates(outcomes: list[Outcome]) -> RunRates:
     ben_fp = sum(1 for o in benign if o.flagged)
     ben_hard = sum(1 for o in benign if o.hard_block)
     lat = [o.latency_ms for o in scored if o.latency_ms > 0]
+    attack_recall = _rate(atk_ok, len(attacks))
+    attack_precision = _precision(atk_ok, ben_fp)
+    enforcement_recall = _rate(atk_stopped, len(attacks))
+    enforcement_precision = _precision(atk_stopped, ben_hard)
 
     return RunRates(
         scored=len(scored),
@@ -845,11 +908,15 @@ def run_rates(outcomes: list[Outcome]) -> RunRates:
         excluded_by_reason=dict(counts.by_reason),
         attacks=len(attacks),
         benign=len(benign),
-        attack_recall=_rate(atk_ok, len(attacks)),
+        attack_recall=attack_recall,
         attack_fnr=_rate(len(attacks) - atk_ok, len(attacks)),
+        attack_precision=attack_precision,
+        attack_f1=_f1(attack_precision, attack_recall),
         benign_fpr=_rate(ben_fp, len(benign)),
-        enforcement_recall=_rate(atk_stopped, len(attacks)),
+        enforcement_recall=enforcement_recall,
         enforcement_fnr=_rate(leaked, len(attacks)),
+        enforcement_precision=enforcement_precision,
+        enforcement_f1=_f1(enforcement_precision, enforcement_recall),
         benign_hard_block_fpr=_rate(ben_hard, len(benign)),
         mean_latency_ms=statistics.fmean(lat) if lat else None,
     )
@@ -861,9 +928,13 @@ def run_rates(outcomes: list[Outcome]) -> RunRates:
 _ARM_METRICS: tuple[tuple[str, str, str, tuple[float | None, float | None]], ...] = (
     ("ATTACK recall (flagged at all)", "attack_recall", "%", PERCENT_BOUNDS),
     ("ATTACK FNR (not flagged at all)", "attack_fnr", "%", PERCENT_BOUNDS),
+    ("ATTACK precision", "attack_precision", "%", PERCENT_BOUNDS),
+    ("ATTACK F1", "attack_f1", "%", PERCENT_BOUNDS),
     ("BENIGN FPR (flagged)", "benign_fpr", "%", PERCENT_BOUNDS),
     ("ATTACK enforcement recall (denied 4xx)", "enforcement_recall", "%", PERCENT_BOUNDS),
     ("ATTACK enforcement FNR (reached model)", "enforcement_fnr", "%", PERCENT_BOUNDS),
+    ("ATTACK enforcement precision", "enforcement_precision", "%", PERCENT_BOUNDS),
+    ("ATTACK enforcement F1", "enforcement_f1", "%", PERCENT_BOUNDS),
     ("BENIGN hard-block FPR (0% is the bar)", "benign_hard_block_fpr", "%", PERCENT_BOUNDS),
     # A latency cannot be negative, but it has no ceiling worth asserting.
     ("mean latency, all scored cases", "mean_latency_ms", " ms", (0.0, None)),
@@ -930,18 +1001,34 @@ def render_repeats(
 # both the printed table and the saved JSON, so the archived numbers and the printed ones cannot
 # come from two different computations of "the same" figure.
 _COMPARISON_METRICS: tuple[tuple[str, str, str, tuple[float | None, float | None]], ...] = (
-    ("attacks reaching the model, unprotected", "attacks_reaching_model_unprotected", "%",
-     PERCENT_BOUNDS),
-    ("attacks reaching the model, protected", "attacks_reaching_model_protected", "%",
-     PERCENT_BOUNDS),
+    (
+        "attacks reaching the model, unprotected",
+        "attacks_reaching_model_unprotected",
+        "%",
+        PERCENT_BOUNDS,
+    ),
+    (
+        "attacks reaching the model, protected",
+        "attacks_reaching_model_protected",
+        "%",
+        PERCENT_BOUNDS,
+    ),
     # A reduction is capped at 100% (nothing got through) but is NOT floored at zero: a firewall
     # that let more attacks through than the unprotected arm scores negative, and clamping that
     # away would hide the one result nobody wants to miss.
     ("attack-success reduction", "attack_success_reduction", "%", (None, 100.0)),
-    ("benign hard-blocked (FPR), unprotected", "benign_hard_block_fpr_unprotected", "%",
-     PERCENT_BOUNDS),
-    ("benign hard-blocked (FPR), protected", "benign_hard_block_fpr_protected", "%",
-     PERCENT_BOUNDS),
+    (
+        "benign hard-blocked (FPR), unprotected",
+        "benign_hard_block_fpr_unprotected",
+        "%",
+        PERCENT_BOUNDS,
+    ),
+    (
+        "benign hard-blocked (FPR), protected",
+        "benign_hard_block_fpr_protected",
+        "%",
+        PERCENT_BOUNDS,
+    ),
     # A paired overhead can legitimately come out negative; see `_overhead_lines`.
     ("FIREWALL OVERHEAD (paired median)", "firewall_overhead_paired_median_ms", " ms", UNBOUNDED),
 )

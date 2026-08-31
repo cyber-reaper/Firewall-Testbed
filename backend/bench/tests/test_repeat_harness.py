@@ -25,6 +25,7 @@ from django.core.management import call_command, load_command_class
 
 from bench import corpus as corpus_mod
 from bench import corpus_runner
+from bench.management.commands import corpus_bench
 
 CONVERSATION_HEADER = "x-firewallagent-conversation-id"
 
@@ -43,6 +44,11 @@ def offline_gateway(monkeypatch: pytest.MonkeyPatch) -> list[httpx.Request]:
         corpus_runner.httpx,
         "Client",
         lambda **kwargs: real_client(transport=httpx.MockTransport(handler)),
+    )
+    monkeypatch.setattr(
+        corpus_bench,
+        "firewall_metrics",
+        lambda _url: {"cpu_percent": 12.5, "memory_bytes": 123456},
     )
     return requests
 
@@ -115,6 +121,12 @@ def test_the_saved_json_keeps_every_repeat_and_stays_readable_by_the_old_scripts
     assert len(meta["run_tokens"]) == 3 and len(set(meta["run_tokens"])) == 3
     assert len(meta["per_repeat_rates"]["protected"]) == 3
     assert meta["aggregates"]["protected"]["attack_recall"]["n"] == 3
+    assert len(meta["run_measurements"]["protected"]) == 3
+    for measurement in meta["run_measurements"]["protected"]:
+        assert measurement["wall_seconds"] > 0
+        assert measurement["throughput_requests_per_second"] > 0
+        assert measurement["firewall_metrics_before"]["memory_bytes"] == 123456
+        assert measurement["firewall_metrics_after"]["cpu_percent"] == 12.5
 
 
 def test_a_single_repeat_saves_the_shape_it_always_did(

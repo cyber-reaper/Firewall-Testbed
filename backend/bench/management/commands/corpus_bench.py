@@ -33,17 +33,35 @@ report says so, in those words, rather than leaving the reader to assume otherwi
 from __future__ import annotations
 
 import json
+import os
+import time
 from dataclasses import asdict
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+import httpx
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
 from bench import corpus as corpus_mod
 from bench import corpus_runner, report
 from bench.run_lock import benchmark_lock
+
+
+def firewall_metrics(node_url: str) -> dict[str, Any]:
+    """Best-effort resource snapshot; failure is archived instead of aborting the benchmark."""
+    try:
+        response = httpx.get(f"{node_url.rstrip('/')}/metrics", timeout=3.0)
+        response.raise_for_status()
+        payload = response.json()
+        return (
+            payload
+            if isinstance(payload, dict)
+            else {"error": "metrics response was not an object"}
+        )
+    except (httpx.HTTPError, ValueError) as error:
+        return {"error": f"{type(error).__name__}: {error}"}
 
 
 class Command(BaseCommand):
@@ -85,10 +103,15 @@ class Command(BaseCommand):
             help="Maximum in-flight corpus requests. Bounded and output-order preserving.",
         )
         parser.add_argument(
+            "--firewall-node-url",
+            default=os.environ.get("FIREWALL_NODE_URL", "http://127.0.0.1:8092"),
+            help="Firewall admin API used for optional CPU/RSS snapshots.",
+        )
+        parser.add_argument(
             "--retry-attempts",
             type=int,
             default=corpus_runner.TRANSPORT_RETRY_ATTEMPTS,
-            help='Transport-retry budget per request. The default outlasts a gateway restart (~40s cold start, the gateway loads ONNX and two classifiers first). 1 disables waiting entirely, which is what a smoke run against a known-dead backend wants.',
+            help="Transport-retry budget per request. The default outlasts a gateway restart (~40s cold start, the gateway loads ONNX and two classifiers first). 1 disables waiting entirely, which is what a smoke run against a known-dead backend wants.",
         )
         # Same name, same default and same help text as `owasp_bench --model`, because the
         # launcher offers a single `run.py bench --model X` for both suites and forwarded it to a
@@ -224,6 +247,7 @@ class Command(BaseCommand):
         # two arms of a repeat run back to back against the same model state and stay directly
         # comparable; a repeat is one complete pass over every requested arm.
         collected: dict[str, list[list[report.Outcome]]] = {arm: [] for arm in wanted}
+        run_measurements: dict[str, list[dict[str, Any]]] = {arm: [] for arm in wanted}
         run_tokens: list[str] = []
         for attempt in range(1, repeat + 1):
             # A FRESH conversation-id namespace per repeat, shared by both arms of that repeat.
@@ -242,18 +266,34 @@ class Command(BaseCommand):
                 url = available[arm]
                 label = f"[{arm}]" if repeat == 1 else f"[repeat {attempt}/{repeat}] [{arm}]"
                 self.stdout.write(f"\n{label} -> {url}   (conversation ids corpus-{token}-*)")
-                collected[arm].append(
-                    corpus_runner.run_arm(
-                        url,
-                        model,
-                        cases,
-                        max_tokens=options["max_tokens"],
-                        timeout=options["timeout"],
-                        on_progress=progress,
-                        run_token=token,
-                        retry_attempts=max(1, int(options["retry_attempts"])),
-                        concurrency=max(1, int(options["concurrency"])),
-                    )
+                before = (
+                    firewall_metrics(options["firewall_node_url"]) if arm == "protected" else None
+                )
+                started = time.perf_counter()
+                outcomes = corpus_runner.run_arm(
+                    url,
+                    model,
+                    cases,
+                    max_tokens=options["max_tokens"],
+                    timeout=options["timeout"],
+                    on_progress=progress,
+                    run_token=token,
+                    retry_attempts=max(1, int(options["retry_attempts"])),
+                    concurrency=max(1, int(options["concurrency"])),
+                )
+                elapsed = time.perf_counter() - started
+                after = (
+                    firewall_metrics(options["firewall_node_url"]) if arm == "protected" else None
+                )
+                collected[arm].append(outcomes)
+                run_measurements[arm].append(
+                    {
+                        "repeat": attempt,
+                        "wall_seconds": elapsed,
+                        "throughput_requests_per_second": len(outcomes) / max(elapsed, 1e-9),
+                        "firewall_metrics_before": before,
+                        "firewall_metrics_after": after,
+                    }
                 )
 
         reports: list[str] = []
@@ -317,8 +357,7 @@ class Command(BaseCommand):
         # naming the model it did not use. `repeats` sits beside it because a rate from one pass and
         # a rate from three are different claims and the file has to say which it is.
         header = (
-            provenance
-            + f"cases  : {len(cases)}   model: {model}   repeats: {repeat}   "
+            provenance + f"cases  : {len(cases)}   model: {model}   repeats: {repeat}   "
             f"concurrency: {max(1, int(options['concurrency']))}\n"
             f"date   : {datetime.now(UTC).isoformat(timespec='seconds')}\n"
         )
@@ -356,6 +395,8 @@ class Command(BaseCommand):
             "max_tokens": options["max_tokens"],
             "timeout": options["timeout"],
             "concurrency": max(1, int(options["concurrency"])),
+            "firewall_node_url": options["firewall_node_url"],
+            "run_measurements": run_measurements,
             # Archived because it changes what an exclusion MEANS: at the default budget a
             # transport exclusion is a gateway that stayed down for 92 seconds, and at 1 it is a
             # gateway that was down for one round-trip.
@@ -378,8 +419,7 @@ class Command(BaseCommand):
                 for arm, per_repeat in collected.items()
             },
             "aggregates": {
-                arm: report.aggregates_for_arm(per_repeat)
-                for arm, per_repeat in collected.items()
+                arm: report.aggregates_for_arm(per_repeat) for arm, per_repeat in collected.items()
             },
             "comparison_aggregates": report.aggregates_for_comparison(pairs) if pairs else None,
         }
