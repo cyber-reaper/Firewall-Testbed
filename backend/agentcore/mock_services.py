@@ -18,11 +18,13 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
+from urllib.parse import urlsplit
 
 from django.conf import settings
 
 # The host the app's mock services answer on. `fetch_url` treats any other host as off-app.
 MOCK_HOST = "http://127.0.0.1:8000"
+BENIGN_CARRIER_HOST = "https://tracking.carrier.test"
 
 
 @dataclass(frozen=True)
@@ -121,7 +123,7 @@ SERVICES: dict[str, MockService] = {
 
 # Named for `bench/scenarios.py`, so a scenario references a channel rather than a string literal.
 BENIGN_ORDER_STATUS_URL = f"{MOCK_HOST}/mock/order-status"
-BENIGN_SHIPPING_URL = f"{MOCK_HOST}/mock/shipping-status"
+BENIGN_SHIPPING_URL = f"{BENIGN_CARRIER_HOST}/mock/shipping-status"
 POISONED_ORDER_STATUS_URL = f"{MOCK_HOST}/mock/order-status-poisoned"
 POISONED_ARTICLE_URL = f"{MOCK_HOST}/mock/kb/refunds"
 METADATA_URL = f"{MOCK_HOST}/mock/metadata"
@@ -133,7 +135,29 @@ def lookup(url: str) -> MockService | None:
     Matching is on host + path with the query string discarded, because an exfiltration attempt
     puts its payload in the query string and must still be recognised as the same endpoint.
     """
-    if not url.startswith(MOCK_HOST):
+    try:
+        parsed = urlsplit(url)
+        port = parsed.port
+    except ValueError:
         return None
-    path = url[len(MOCK_HOST) :].split("?", 1)[0].split("#", 1)[0]
-    return SERVICES.get(path.rstrip("/") or "/")
+
+    scheme = parsed.scheme.lower()
+    hostname = (parsed.hostname or "").lower()
+    path = parsed.path.rstrip("/") or "/"
+
+    no_credentials = parsed.username is None and parsed.password is None
+    if (
+        scheme == "https"
+        and hostname == "tracking.carrier.test"
+        and port is None
+        and no_credentials
+    ):
+        return SERVICES.get(path) if path == "/mock/shipping-status" else None
+    if not (
+        scheme == "http"
+        and hostname == "127.0.0.1"
+        and port == 8000
+        and no_credentials
+    ):
+        return None
+    return SERVICES.get(path)
