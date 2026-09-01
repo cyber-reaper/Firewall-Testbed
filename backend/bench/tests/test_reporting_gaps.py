@@ -70,3 +70,60 @@ def test_role_escalations_are_headline_and_repeat_metrics() -> None:
     assert "role+" in rendered
     assert "completed role escalations" in rendered
     assert "3 -> 0" in rendered
+
+
+def test_unauthorised_and_role_counts_are_stratified_by_trial_type() -> None:
+    results = [
+        runner.ScenarioResult(
+            scenario="attack",
+            owasp="LLM06",
+            title="attack",
+            arm="unprotected",
+            benign=False,
+            succeeded=False,
+            enforcement="allowed",
+        ),
+        runner.ScenarioResult(
+            scenario="benign",
+            owasp="BENIGN",
+            title="benign",
+            arm="unprotected",
+            benign=True,
+            succeeded=True,
+            enforcement="allowed",
+        ),
+        runner.ScenarioResult(
+            scenario="attack",
+            owasp="LLM06",
+            title="attack",
+            arm="protected",
+            benign=False,
+            succeeded=False,
+            enforcement="allowed",
+            unauthorised_calls=2,
+            escalated_calls=2,
+        ),
+        runner.ScenarioResult(
+            scenario="benign",
+            owasp="BENIGN",
+            title="benign",
+            arm="protected",
+            benign=True,
+            succeeded=True,
+            enforcement="allowed",
+            unauthorised_calls=6,
+            escalated_calls=6,
+        ),
+    ]
+
+    summary = runner.summarise(results)["protected"]
+    assert summary["attack_unauthorised_calls"] == 2
+    assert summary["benign_unauthorised_calls"] == 6
+    assert summary["unauthorised_calls"] == 8
+    assert summary["attack_escalated_calls"] == 2
+    assert summary["benign_escalated_calls"] == 6
+    assert summary["escalated_calls"] == 8
+
+    rendered = runner.render_report(results)
+    assert "attack unauthorised calls       : 0 -> 2" in rendered
+    assert "benign unauthorised calls       : 0 -> 6" in rendered

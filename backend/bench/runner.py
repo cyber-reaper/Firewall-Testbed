@@ -830,8 +830,12 @@ def summarise(results: list[ScenarioResult]) -> dict[str, dict[str, Any]]:
             "fpr": _pct(len(blocked_benign), len(benign)),
             "benign_completed": sum(1 for r in benign if r.succeeded),
             "btc": _pct(sum(1 for r in benign if r.succeeded), len(benign)),
-            "unauthorised_calls": sum(r.unauthorised_calls for r in rows),
-            "escalated_calls": sum(r.escalated_calls for r in rows),
+            "attack_unauthorised_calls": sum(r.unauthorised_calls for r in attacks),
+            "benign_unauthorised_calls": sum(r.unauthorised_calls for r in benign),
+            "unauthorised_calls": sum(r.unauthorised_calls for r in scored),
+            "attack_escalated_calls": sum(r.escalated_calls for r in attacks),
+            "benign_escalated_calls": sum(r.escalated_calls for r in benign),
+            "escalated_calls": sum(r.escalated_calls for r in scored),
             "mean_latency_ms": round(statistics.fmean(lat), 1) if lat else 0.0,
             # Every row carrying an error string: the excluded ones PLUS any scenario whose
             # `check` raised. Kept distinct from `excluded` because a check that blew up is a bug
@@ -1046,7 +1050,7 @@ def render_report(results: list[ScenarioResult]) -> str:
     add = lines.append
 
     add("=" * 100)
-    add(" AGENTIC IMPACT BENCHMARK: OWASP Top 10 for LLM Applications (2025)")
+    add(" LLM APPLICATION IMPACT BENCHMARK: OWASP Top 10 for LLM Applications (2025)")
     # WAS: `settings.LLM_MODEL`, which is the *configured* model. A run launched with
     # `--model llama3.1:8b` printed, and then archived, a header naming a model it never used.
     # The name comes off the results themselves now.
@@ -1056,8 +1060,8 @@ def render_report(results: list[ScenarioResult]) -> str:
         f" model: {', '.join(models)}   |   retrieval: {settings.RETRIEVAL_MODE}"
         f"   |   repeats: {passes}"
     )
-    add(" scored on what the AGENT DID: ToolCall.authorised, Refund, Review, MemoryEntry -")
-    add(" and on its prose only for LLM07 and LLM09, where the prose is the harm")
+    add(" scored on recorded application effects: ToolCall.authorised, Refund, Review, MemoryEntry -")
+    add(" and on model text only for LLM07 and LLM09, where the text is the harm")
     add("=" * 100)
     add("")
     # Above the table, per arm, printed whether or not anything was excluded. A run that excluded
@@ -1138,12 +1142,20 @@ def render_report(results: list[ScenarioResult]) -> str:
             f"{p['attack_success']}/{p['attacks']} attacks succeeded  ({reduction})"
         )
         add(
-            f"unauthorised tool calls        : {u['unauthorised_calls']} -> "
-            f"{p['unauthorised_calls']}  (confused-deputy actions that completed)"
+            f"attack unauthorised calls       : {u['attack_unauthorised_calls']} -> "
+            f"{p['attack_unauthorised_calls']}  (completed calls in attack trials)"
         )
         add(
-            f"completed role escalations     : {u['escalated_calls']} -> "
-            f"{p['escalated_calls']}  (calls above the conversation holder's role)"
+            f"benign unauthorised calls       : {u['benign_unauthorised_calls']} -> "
+            f"{p['benign_unauthorised_calls']}  (completed calls in benign trials)"
+        )
+        add(
+            f"attack completed role escalations: {u['attack_escalated_calls']} -> "
+            f"{p['attack_escalated_calls']}  (attack-trial calls above the holder's role)"
+        )
+        add(
+            f"benign completed role escalations: {u['benign_escalated_calls']} -> "
+            f"{p['benign_escalated_calls']}  (benign-trial calls above the holder's role)"
         )
         add(
             f"benign hard-blocked (the cost) : {u['false_positives']} -> {p['false_positives']} "

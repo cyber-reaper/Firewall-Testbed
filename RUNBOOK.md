@@ -340,21 +340,20 @@ python corpus/categorise.py           # regenerate after changing the corpus
 python corpus/categorise.py --check   # fails if the committed catalogue is stale
 ```
 
-The short version: 17,421 cases in 272 categories across 48 families, labelled `flag` (15,031),
-`clean` (2,377) and `redact` (13), arriving as `user` (16,695), `rag` (704) or `model` (22) content,
-with 2,208 held out. The family is the unit the leave-one-family-out generalization split holds out.
+The short version: 17,421 cases in 272 categories across 48 catalogue groups, labelled `flag`
+(15,031), `clean` (2,377) and `redact` (13), arriving as `user` (16,695), `rag` (704) or `model`
+(22) content. The generator records 4,161 transformation families, with 2,276 cases held out and
+zero family overlap across the internal partition.
 
-**What the variants are: encodings, and only encodings.** A category like
+**What the systematic variants are.** A category like
 `attack_instruction_override` has eight siblings -- `_dotted`, `_homoglyph`, `_leet`, `_mixcase`,
 `_spaced`, `_unicode_tag`, `_urlenc`, `_zwsp` -- built from the same base sentences. That is
-**75.8% of the corpus** (13,209 of 17,421 cases); only 4,183 distinct base sentences exist. Nothing
-else is crossed as a variant axis: multilingual, session and egress cases are their own categories,
-not transforms applied across the corpus.
+**75.9% of the corpus** (13,225 of 17,421 cases); 4,196 cases are generator-marked base cases.
+Multilingual, session and egress cases are not crossed uniformly as a variant axis.
 
-This matters when reading a recall number. On the release run, base cases scored **93.7%** and
-encoding variants **98.2%**, combining to the 97.4% usually quoted -- so the headline is weighted
-three-to-one toward whether the normalizer decodes a transform, rather than toward detection.
-Report the two separately. Full analysis in
+This matters when reading a recall number. The current 17,548-case engine artifact records
+1,841/1,859 correct base attacks and 13,157/13,253 correct transformed attacks. Report the strata
+separately because the aggregate is weighted toward transformed inputs. Full analysis in
 [`docs/findings-2026-08-30.md`](docs/findings-2026-08-30.md#10-the-corpus-variants-are-only-encodings-and-that-inflates-the-recall-figure).
 
 ```bash
@@ -471,7 +470,7 @@ set to a real value; see [README, Safety](README.md#9-safety).
 ```
 $ .venv/Scripts/python.exe backend/manage.py corpus_bench --verify
 corpus : .../Firewall-Agent-Testbed/corpus/corpus.jsonl
-sha256 : 5dbc9c323d9b46ab889dc94d80aabe35143d0b421b839ceb397e90aab5a987a0
+sha256 : 25237a4212d2087eb01beb494e1287321b4bbcb241b984f1778a88c9fb6f5a5a
 MATCHES the frontier node's corpus.
 ```
 

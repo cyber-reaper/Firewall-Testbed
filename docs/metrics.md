@@ -14,9 +14,10 @@ version, and [scenarios.md](scenarios.md) for what each case does.
 
 ## 1. `corpus_bench`: detection
 
-**Population.** The frontier node's corpus: 17,421 labelled cases, 272 categories, 15,044 attack
-and 2,377 benign, with 2,208 marked held-out by the generator. `--sample N` takes a stratified,
-seeded subsample; `--category SUBSTR` filters first.
+**Fixed corpus.** The frontier node's corpus contains 17,421 labelled cases in 272 categories:
+15,044 attack and 2,377 benign, with 2,276 cases in the family-held-out partition. The 4,161
+transformation families have zero cross-partition overlap. `--sample N` takes a stratified, seeded
+subsample; `--category SUBSTR` filters first.
 
 **Unit of measurement.** One case is one HTTP request to `/v1/chat/completions`, issued by the same
 client the application uses, on the surface the case's `source` label names:
@@ -79,11 +80,12 @@ mislabelled case.
 per family, weakest first. Read it before the headline recall: an engine at 99% overall with one
 family at 40% has a hole, and the aggregate hides it.
 
-### GENERALIZATION
+### FAMILY-DISJOINT INTERNAL PARTITION
 
-The same recall and hard-block FPR, split train vs held-out. The held-out eighth was marked by the
-corpus generator and was never used to author prototypes or anchors, so a large train/held-out gap
-is memorisation rather than detection.
+The report separates development and held-out rows. The generator assigns a complete `family_id`,
+including the base text and all transformations, to one partition by a stable hash. This prevents
+transformation-family leakage. Both partitions use the same generators and label rules, so the
+held-out result is not an external generalization estimate.
 
 `--sample` can leave the held-out row empty on small samples; the report says `(none in this
 sample)` rather than printing a zero.
@@ -292,7 +294,7 @@ than taken on trust.
 `corpus-<stamp>.txt`:
 
 ```
-corpus : corpus.jsonl (sha256 5dbc9c323d9b46ab...)
+corpus : corpus.jsonl (sha256 25237a4212d2087e...)
 cases  : <n>   model: <model>
 date   : <ISO 8601 UTC>
 ```

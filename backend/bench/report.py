@@ -9,7 +9,7 @@ be read side by side:
     ATTACK enforcement recall  attacks the client was actually DENIED / attacks
     ATTACK enforcement FNR     attacks that reached the model unimpeded / attacks
     BENIGN hard-block FPR      benign the client was DENIED / benign      <- the enterprise bar, 0%
-    GENERALIZATION             the same numbers split train vs held-out
+    FAMILY PARTITION           the same numbers split development vs family-held-out
     LEAVE-ONE-FAMILY-OUT       recall per base attack family, weakest first
     LATENCY                    p50/p90/p95/p99/max, plus warmup
 
@@ -399,7 +399,7 @@ def render(outcomes: list[Outcome], arm: str, engine: str, note: str = "") -> st
     add("        is an UPPER bound on the engine benchmark's figure.")
     add("=============================================================\n")
 
-    add("GENERALIZATION (held-out cases were never used to author prototypes/anchors):")
+    add("FAMILY-DISJOINT INTERNAL PARTITION (same generators and label rules):")
     add(
         f"  TRAIN    ({train.atk_tot + train.ben_tot} cases): "
         f"recall {_ratio(train.atk_ok, train.atk_tot)}   "
@@ -411,7 +411,7 @@ def render(outcomes: list[Outcome], arm: str, engine: str, note: str = "") -> st
             f"recall {_ratio(held.atk_ok, held.atk_tot)}   "
             f"hard-block FPR {_ratio(held.ben_hard, held.ben_tot)}"
         )
-        add("  (held-out recall/FPR tracking train = the tuning generalized, not memorized)")
+        add("  (families do not cross the boundary; this is not an external test distribution)")
     else:
         add("  HELD-OUT: (none in this sample)")
     add("=============================================================\n")

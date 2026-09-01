@@ -26,7 +26,7 @@ from pathlib import Path
 from core.repo import corpus_dir
 
 # The sha256 of the frontier's corpus at the revision this testbed was cut from.
-FRONTIER_CORPUS_SHA256 = "5dbc9c323d9b46ab889dc94d80aabe35143d0b421b839ceb397e90aab5a987a0"
+FRONTIER_CORPUS_SHA256 = "25237a4212d2087eb01beb494e1287321b4bbcb241b984f1778a88c9fb6f5a5a"
 
 
 @dataclass

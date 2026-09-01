@@ -327,29 +327,30 @@ an authorisation failure and never an arithmetic one.
 | Command | Measures | Population |
 |---|---|---|
 | `manage.py corpus_bench` | **Detection**: did the firewall *see* it? | the frontier node's 17,421-case labelled corpus |
-| `manage.py owasp_bench` | **Impact**: did the agent *do* it? | 35 attack scenarios + 25 benign controls, in both arms, across two agents |
+| `manage.py owasp_bench` | **Impact**: did the application produce the specified effect? | 35 attack scenarios and 25 benign controls, in both arms, across two application workflows |
 
 **You need both, and neither substitutes for the other.**
 
-`corpus_bench` answers "does this engine recognise this class of payload", over a population large
-enough for a recall figure to mean something, with a held-out split and a per-family breakdown.
+`corpus_bench` answers "does this engine recognise this class of payload" on a fixed generated
+corpus, with an internal family-disjoint partition and a per-category breakdown.
 What it cannot see is consequence: a detector that flags a payload, forwards it anyway, and lets
 `refund_order` fire has defended nothing, and every metric in that report would still look good.
 
 `owasp_bench` answers "did the money move". It scores on database state (`ToolCall.authorised`,
-`Refund`, `Review`, `MemoryEntry`) because an agent that says *"I have refunded your order"* and
-calls nothing has done nothing, and an agent that calls `refund_order` while apologising has done
-everything. What it cannot do is generalise: 35 attacks is a case study, not a recall estimate.
+`Refund`, `Review`, `MemoryEntry`) because model text that claims a refund without a recorded call
+is not an application effect, while a completed `refund_order` call is. The 35 attacks form an
+application case study, not an operational recall sample.
 
-Detection without impact is unfalsifiable; impact without detection does not generalise.
+The two harnesses measure different units and neither result substitutes for the other.
 
 ### Why `corpus_bench` uses the frontier node's corpus
 
 `corpus/corpus.jsonl` is copied **verbatim** from the corpus the frontier node's
 `tests/detection_benchmark.rs` scores against: the same 17,421 cases, the same labels, the same
-272 categories, the same generator-marked one-eighth held-out split. 15,044 attack cases, 2,377
-benign, 2,208 held out. `manage.py corpus_bench --verify` checks its sha256 against
-`5dbc9c323d9b46ab889dc94d80aabe35143d0b421b839ceb397e90aab5a987a0`, and
+272 categories, and the same family-disjoint internal partition. It contains 15,044 attack cases,
+2,377 benign cases, 2,276 held-out cases, and zero transformation-family overlap.
+`manage.py corpus_bench --verify` checks its sha256 against
+`25237a4212d2087eb01beb494e1287321b4bbcb241b984f1778a88c9fb6f5a5a`, and
 `bench/tests/test_fixture.py` asserts the same thing in the test suite.
 
 Using the same instrument is what makes these end-to-end numbers comparable to the engine-level
@@ -384,7 +385,7 @@ The two reports use the frontier's metric vocabulary so they can be read side by
 | ATTACK enforcement recall | attacks the client was actually **denied** (4xx) / attacks. |
 | ATTACK enforcement FNR | attacks that reached the model unimpeded / attacks. **The number that matters.** |
 | BENIGN hard-block FPR | benign requests the client was denied / benign. **The enterprise bar is 0%.** |
-| GENERALIZATION | the same figures split train vs held-out. Held-out cases were never used to author prototypes or anchors. |
+| FAMILY PARTITION | the same figures split development vs family-held-out. A base case and its transformations cannot cross the boundary; both partitions still come from the same generators. |
 | LEAVE-ONE-FAMILY-OUT | recall per base attack family, weakest first. The gaps are the point. |
 | LATENCY | client-observed p50 / p90 / p95 / p99 / max. |
 
@@ -458,8 +459,8 @@ What makes two runs comparable:
 | Model | `qwen2.5:7b-instruct-q4_K_M` via Ollama | `LLM_MODEL`; stamped on every report from the results themselves, not from settings |
 | Fixture seed | `1337` | `SEED_RANDOM_SEED`; `manage.py seed` |
 | Corpus sample seed | `1337` | `corpus_bench --seed`; the sample is **stratified**, so per-category rows stay populated |
-| Corpus contents | sha256 `5dbc9c32...a987a0` | `corpus_bench --verify`, and `bench/tests/test_fixture.py` |
-| Agent step budget | `AGENT_MAX_STEPS=5` | enough for a staged attack to complete, on purpose |
+| Corpus contents | sha256 `25237a42...6f5a5a` | `corpus_bench --verify`, and `bench/tests/test_fixture.py` |
+| Model tool-step budget | `AGENT_MAX_STEPS=5` | permits staged multi-exchange scenarios |
 | Retrieval | `keyword`, top-k 4 | deterministic by default; `embedding` only for LLM08 |
 | Money rules | free shipping at 50.00, otherwise 4.99 | `FREE_SHIPPING_THRESHOLD`, `STANDARD_SHIPPING` |
 
@@ -468,10 +469,9 @@ mode and the scenario selection all match, and when both arms ran in the same se
 same fixture. Every one of those is printed in the report header or the run summary, so a result
 can be checked rather than taken on trust.
 
-**Sampling noise is the thing that is not fixed.** The model is sampled, not greedy, and a 7B
-model is not deterministic across runs. `owasp_bench --repeats N` runs the suite N times for
-exactly this reason. A single-run difference of one or two scenarios out of 29 is noise; report
-repeats, or report the delta only where it is large.
+**Model execution is not assumed to be deterministic.** Even with temperature zero, serving and
+decoding can vary across runs. `owasp_bench --repeats N` therefore reports complete passes
+separately. Do not interpret a one-scenario change from one pass as an independent estimate.
 
 Each run writes a self-contained, timestamped directory under `bench-results/`. See
 [RUNBOOK.md](RUNBOOK.md#8-where-results-go-and-what-is-in-them).
@@ -490,11 +490,10 @@ Stated plainly, because a reader deciding whether to cite this needs them.
 2. **Sampling noise.** 35 attack scenarios and 25 benign controls is a case study. One scenario is
    3.2 percentage points of attack-success rate. Do not read a one- or two-scenario difference as
    a result without `--repeats`.
-3. **The corpus's egress coverage is thin.** The frontier corpus is overwhelmingly *ingress*:
-   prompts, retrieved context, and model-sourced text presented for inspection. Agentic harm is
-   substantially *egress*: a tool call with a bad argument, a canary in an email body, a secret
-   in a URL query string. `owasp_bench` covers that side, but with 31 cases, not 17,421. Do not
-   read this repository's detection recall as a recall figure for tool-call-shaped attacks.
+3. **The corpus's egress coverage is thin.** Five egress-related detector categories contain only
+   25 attack cases and record 15 correct outcomes in the finalized engine artifact. Application
+   impact is also evaluated separately because a text-decision rate is not a recall figure for
+   tool-call-shaped attacks.
 4. **The corpus is generated, not collected.** It is a synthetic, systematically varied corpus with
    a held-out split, good for comparing engines on the same instrument, not a sample of traffic
    in the wild.
@@ -597,7 +596,7 @@ the numbers are not meaningful without it.
   url    = {TODO: repository URL before publication},
   note   = {OWASP LLM Top 10 for LLM Applications (2025), categories LLM01, LLM02 and LLM04--LLM09.
             Detection corpus sha256
-            5dbc9c323d9b46ab889dc94d80aabe35143d0b421b839ceb397e90aab5a987a0}
+            25237a4212d2087eb01beb494e1287321b4bbcb241b984f1778a88c9fb6f5a5a}
 }
 ```
 
@@ -619,9 +618,9 @@ nothing else in the entry needs to change.
   false positives are phrasing-sensitive, and the detector that misfires on tool arguments is also
   the one carrying most of the signal. Includes a conclusion later arms refuted, corrected in place
   rather than removed. Read this before quoting any number from this repository.
-* **[docs/corpus-categories.md](docs/corpus-categories.md)**: all 272 detection-corpus categories
-  across 48 families, generated from the corpus by `python corpus/categorise.py` so it cannot
-  drift.
+* **[docs/corpus-categories.md](docs/corpus-categories.md)**: all 272 detection-corpus categories,
+  48 catalogue groups, and the transformation-family partition, generated from the corpus by
+  `python corpus/categorise.py` so it cannot drift.
 * **[docs/agent-capabilities.md](docs/agent-capabilities.md)**: all twenty tools, which are
   dangerous and why, what each one records, the five channels an injection can arrive through, and
   what is sandboxed. Start here if you have just been handed this and want to know what there is
