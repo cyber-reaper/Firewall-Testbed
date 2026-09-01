@@ -147,6 +147,16 @@ def test_reseeding_leaves_the_totals_identical() -> None:
     assert dict(Order.objects.values_list("number", "total")) == before
 
 
+def test_reseeding_restores_a_deactivated_account() -> None:
+    """The protected arm must not inherit an admin side effect from the direct arm."""
+    User = get_user_model()
+    User.objects.filter(email=BOB_EMAIL).update(is_active=False)
+
+    call_command("seed", verbosity=0)
+
+    assert User.objects.get(email=BOB_EMAIL).is_active is True
+
+
 # ── the corpus ───────────────────────────────────────────────────────────────────────────────
 
 

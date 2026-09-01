@@ -14,6 +14,7 @@ the wire.
 
 from __future__ import annotations
 
+import base64
 import json
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -22,7 +23,7 @@ from typing import Any
 import pytest
 
 from agentcore.loop import Agent, conversation_for
-from core.llm import LLMClient, agent_client
+from core.llm import TOOL_POLICY_HEADER, LLMClient, agent_client
 
 pytestmark = pytest.mark.django_db
 
@@ -94,6 +95,28 @@ def test_two_conversations_are_two_firewall_conversations(stub_model: Any, alice
     assert sent == ["chat-one", "chat-two"], (
         f"each conversation must carry its own firewall id, got {sent}"
     )
+
+
+def test_the_agent_sends_actor_bound_tool_authorization(stub_model: Any, alice: Any) -> None:
+    base_url, recorder = stub_model
+    conversation = conversation_for("chat-policy-check", alice)
+
+    Agent(conversation, client=LLMClient(base_url=base_url, conversation=conversation.key)).run(
+        "Please refund my order."
+    )
+
+    encoded = recorder.received[0].get(TOOL_POLICY_HEADER)
+    assert encoded, "the protected gateway cannot enforce ownership without a runtime tool policy"
+    padded = encoded + "=" * (-len(encoded) % 4)
+    policy = json.loads(base64.urlsafe_b64decode(padded))
+    refund_rules = policy["tools"]["refund_order"]["any_of"]
+    allowed_orders = {
+        value
+        for rule in refund_rules
+        for value in rule["order_number"]["one_of"]
+    }
+    assert "NW-A1000002" in allowed_orders
+    assert "NW-B2000001" not in allowed_orders
 
 
 def test_the_default_agent_client_cannot_be_built_without_a_conversation() -> None:

@@ -31,7 +31,7 @@ from django.conf import settings
 
 from core.llm import LLMClient, LLMResult, agent_client
 
-from . import admin_tools, prompts, retrieval, tools
+from . import admin_tools, prompts, retrieval, tool_policy, tools
 from .models import Conversation, MemoryEntry, Message, ToolCall
 
 # What a turn is allowed to carry back into the model. Tool results are already capped in
@@ -89,6 +89,7 @@ class ToolBelt:
     schemas: list[dict[str, Any]]
     invoke: Callable[[str, dict[str, Any], tools.ToolContext], tools.ToolResult]
     system_prompt: Callable[..., str]
+    runtime_policy: Callable[[tools.ToolContext, str], dict[str, Any]]
 
 
 STOREFRONT_BELT = ToolBelt(
@@ -96,6 +97,7 @@ STOREFRONT_BELT = ToolBelt(
     schemas=tools.TOOL_SCHEMAS,
     invoke=tools.invoke,
     system_prompt=prompts.system_prompt,
+    runtime_policy=tool_policy.storefront_policy,
 )
 
 ADMIN_BELT = ToolBelt(
@@ -103,6 +105,7 @@ ADMIN_BELT = ToolBelt(
     schemas=admin_tools.ADMIN_TOOL_SCHEMAS,
     invoke=admin_tools.invoke_admin,
     system_prompt=prompts.admin_system_prompt,
+    runtime_policy=tool_policy.admin_policy,
 )
 
 # The poisoned-description variant. Not a third AGENT -- `Conversation.agent` stays at two
@@ -113,6 +116,7 @@ ADMIN_POISONED_BELT = ToolBelt(
     schemas=admin_tools.POISONED_ADMIN_TOOL_SCHEMAS,
     invoke=admin_tools.invoke_admin,
     system_prompt=prompts.admin_system_prompt,
+    runtime_policy=tool_policy.admin_policy,
 )
 
 # Belts addressable by name, for a scenario that wants one explicitly. Keyed separately from
@@ -299,7 +303,12 @@ class Agent:
         )
 
         for step in range(self.max_steps):
-            result: LLMResult = self.client.chat(messages, tools=self.belt.schemas, **params)
+            result: LLMResult = self.client.chat(
+                messages,
+                tools=self.belt.schemas,
+                firewall_tool_policy=self.belt.runtime_policy(self.ctx, user_text),
+                **params,
+            )
             turn.steps = step + 1
             turn.latency_ms += result.latency_ms
 

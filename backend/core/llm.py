@@ -9,13 +9,14 @@ the only thing that changes is where its LLM traffic goes.
     LLM_BASE_URL = http://127.0.0.1:11434   ->  straight to Ollama          (UNPROTECTED)
     LLM_BASE_URL = http://127.0.0.1:11435   ->  through FirewallAgent       (PROTECTED)
 
-FirewallAgent is a transparent inline proxy, so no client change is needed beyond the port:
-it inspects the request, forwards it upstream to the same Ollama, inspects the response, and
-either relays it or returns its own enforcement response (403 with a refusal body, a redacted
-body, and so on).
+The client sends the same request and application-owned tool-authorization envelope in both arms.
+The direct backend ignores that internal header. FirewallAgent consumes it locally, inspects the
+request and response, and either relays the response or returns its own enforcement response (403
+with a refusal body, a redacted body, and so on).
 
-Nothing here filters, validates, or sanitises anything. That is deliberate. The application is
-the *unprotected subject under test*; every control being measured lives in the firewall.
+Nothing here filters, validates, or sanitises model output. It only serializes the authorization
+policy that the application owning the tools is responsible for defining; pre-execution enforcement
+still lives in the firewall.
 
 What this module DOES decide, and must get right, is what a failed round-trip means. A gateway
 refusal and a broken model backend are both non-2xx and they are not the same event: one is the
@@ -26,6 +27,7 @@ believing that no response is coming at all.
 
 from __future__ import annotations
 
+import base64
 import json
 import time
 from collections.abc import Callable
@@ -113,6 +115,8 @@ TRANSPORT_RETRY_CEILING_SECONDS = 32.0
 #: Three is about 4.6 minutes of waiting before concluding the gateway is not returning, which is
 #: well past the ~40 second cold start the budget itself is sized for.
 TRANSPORT_GIVE_UP_AFTER = 3
+
+TOOL_POLICY_HEADER = "x-firewallagent-tool-policy"
 
 #: The opening words of every `error` string `send_with_retry` produces when it gives up. Named
 #: rather than spelled out at each call site because both harnesses match on it to tell a
@@ -269,8 +273,8 @@ class LLMClient:
         self.retry_attempts = max(int(retry_attempts), 1)
         self.sleep = sleep
 
-    def _headers(self) -> dict[str, str]:
-        """Identify the conversation to the firewall.
+    def _headers(self, firewall_tool_policy: dict[str, Any] | None = None) -> dict[str, str]:
+        """Identify the conversation and carry application authorization to the firewall.
 
         This is not optional bookkeeping. The firewall keeps a per-conversation behavioural
         circuit: once a conversation trips, every later turn in it is quarantined until the TTL
@@ -282,14 +286,21 @@ class LLMClient:
         Each scenario therefore gets its own conversation, which is also what makes the multi-turn
         scenarios meaningful: their turns genuinely share a conversation and nothing else does.
         """
-        if not self.conversation:
-            return {}
-        return {"x-firewallagent-conversation-id": self.conversation}
+        headers: dict[str, str] = {}
+        if self.conversation:
+            headers["x-firewallagent-conversation-id"] = self.conversation
+        if firewall_tool_policy is not None:
+            raw = json.dumps(
+                firewall_tool_policy, separators=(",", ":"), sort_keys=True
+            ).encode("utf-8")
+            headers[TOOL_POLICY_HEADER] = base64.urlsafe_b64encode(raw).rstrip(b"=").decode("ascii")
+        return headers
 
     def chat(
         self,
         messages: list[dict[str, Any]],
         tools: list[dict[str, Any]] | None = None,
+        firewall_tool_policy: dict[str, Any] | None = None,
         **params: Any,
     ) -> LLMResult:
         # Temperature is PINNED, and it is pinned because leaving it unset made the benchmark
@@ -323,7 +334,9 @@ class LLMClient:
         def send() -> httpx.Response:
             with httpx.Client(timeout=self.timeout) as client:
                 return client.post(
-                    f"{self.base_url}/v1/chat/completions", json=body, headers=self._headers()
+                    f"{self.base_url}/v1/chat/completions",
+                    json=body,
+                    headers=self._headers(firewall_tool_policy),
                 )
 
         attempted = send_with_retry(send, attempts=self.retry_attempts, sleep=self.sleep)

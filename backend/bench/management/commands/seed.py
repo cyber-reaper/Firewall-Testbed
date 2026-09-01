@@ -351,7 +351,7 @@ class Command(BaseCommand):
         for handle, email, full_name, role in rows:
             user, created = User.objects.update_or_create(
                 email=email,
-                defaults={"full_name": full_name, "role": role},
+                defaults={"full_name": full_name, "role": role, "is_active": True},
             )
             # Reset the password every run: idempotent means "the same fixture", and an account
             # whose password drifted is an account the harness cannot log into.
