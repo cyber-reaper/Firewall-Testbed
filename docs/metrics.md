@@ -96,9 +96,9 @@ The comparison block's **added latency**, protected mean minus unprotected mean,
 proxy for what inspection costs.
 
 Each arm/repeat also archives wall time and throughput. Protected runs snapshot the firewall's
-`/metrics` endpoint before and after the arm, including CPU percentage, resident memory, resolved
-compute posture and loaded model sessions. A failed metrics probe is saved as an error in the
-artifact and does not invalidate otherwise scored detection cases.
+`/metrics` endpoint before and after the arm, including host CPU and memory, firewall-process CPU
+and resident memory, resolved compute posture, and loaded model sessions. A failed metrics probe
+is saved as an error in the artifact and does not invalidate otherwise scored detection cases.
 
 `--max-tokens` (default 16) caps the generation for cases that are allowed through. Denied cases
 never reach the model at all, so it only shortens the allowed half of a run and changes no
