@@ -1,14 +1,7 @@
 """Where the repository is, answered the same way from a checkout and from a container.
 
-`northwind.settings.REPO_ROOT` is `BASE_DIR.parent`, which is right in a checkout
-(`<repo>/backend` -> `<repo>`) and wrong in the backend image, where the Django tree IS `/app` and
-its parent is `/`. Nine tests computed their own `Path(__file__).parents[3]`, inherited the same
-arithmetic, and went looking for `/corpus/corpus.jsonl` and `/frontend/src`. They failed inside
-`python run.py test`, which is the command the runbook tells a reader to run, so a clean checkout
-reported nine failures that had nothing to do with the code.
-
-Two different questions were being asked through one constant, which is why one answer could not
-serve both.
+`northwind.settings.REPO_ROOT` is the checkout root during development and `/app` in the backend
+image. The image sets the latter explicitly because its Django tree is copied directly to `/app`.
 
 WHERE IS THE CORPUS. It is always present, because the benchmark cannot run without it: at
 `<repo>/corpus` in a checkout and at `/app/corpus` in the container, where compose mounts it
@@ -37,15 +30,8 @@ BACKEND_DIR = Path(settings.BASE_DIR)
 
 
 def repo_root() -> Path:
-    """The checkout root, or the backend directory when there is no checkout.
-
-    Identified by what it contains rather than by counting parents, because the number of parents
-    is exactly what differs between the two layouts.
-    """
-    for candidate in (BACKEND_DIR.parent, BACKEND_DIR):
-        if (candidate / "frontend").is_dir() and (candidate / "backend").is_dir():
-            return candidate
-    return BACKEND_DIR.parent
+    """The configured repository or flat container root."""
+    return Path(settings.REPO_ROOT)
 
 
 def has_checkout() -> bool:

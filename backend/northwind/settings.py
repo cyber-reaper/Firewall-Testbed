@@ -17,12 +17,13 @@ import os
 from decimal import Decimal
 from pathlib import Path
 
-# BASE_DIR is `backend/`, the Django project root, where manage.py lives.
-# REPO_ROOT is one level up and holds `corpus/`, `frontend/`, `scripts/`, `bench-results/`.
+# BASE_DIR is `backend/` in a checkout and `/app` in the backend image.
+# REPO_ROOT defaults to the checkout root; the image sets it to `/app` because its Django tree and
+# runtime data directories share that flat application root.
 # The corpus is deliberately OUTSIDE the Django tree: it is a byte-identical copy of the frontier
-# node's corpus and its sha256 is checked, so nothing in the app may be tempted to write near it.
+# node's corpus in a checkout and its sha256 is checked before a benchmark run.
 BASE_DIR = Path(__file__).resolve().parent.parent
-REPO_ROOT = BASE_DIR.parent
+REPO_ROOT = Path(os.environ.get("NORTHWIND_REPO_ROOT", BASE_DIR.parent)).resolve()
 
 
 def _env_bool(name: str, default: bool) -> bool:

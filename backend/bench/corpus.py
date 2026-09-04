@@ -51,10 +51,8 @@ def corpus_path() -> Path:
     verbatim copy of the frontier node's file and its sha256 is asserted, so it stays outside the
     Django tree where no app can be tempted to write near it.
 
-    In the backend container the Django tree IS `/app` and compose mounts the corpus read-only at
-    `/app/corpus`, so `settings.REPO_ROOT`, which is `BASE_DIR.parent`, resolves to `/` and the
-    lookup went to `/corpus/corpus.jsonl`. `core.repo.corpus_dir` asks which layout this is instead
-    of assuming one.
+    In the backend container the Django tree is `/app`, the repository root is explicitly set to
+    `/app`, and compose mounts the corpus read-only at `/app/corpus`.
     """
     return corpus_dir() / "corpus.jsonl"
 
