@@ -86,9 +86,10 @@ services:
       DATABASE_URL: postgres://${POSTGRES_USER:-northwind}:${POSTGRES_PASSWORD:-northwind}@db:5432/${POSTGRES_DB:-northwind}
       # The arm switch. run.py sets this; nothing else in the stack changes between arms.
       LLM_BASE_URL: ${LLM_BASE_URL:-http://host.docker.internal:11434}
-      LLM_DIRECT_URL: http://host.docker.internal:${OLLAMA_PORT:-11434}
-      LLM_PROTECTED_URL: http://firewall:11435
-      FIREWALL_NODE_URL: http://firewall:8092
+      # Override all three for a split-device deployment. The defaults preserve the local topology.
+      LLM_DIRECT_URL: ${LLM_DIRECT_URL:-http://host.docker.internal:11434}
+      LLM_PROTECTED_URL: ${LLM_PROTECTED_URL:-http://firewall:11435}
+      FIREWALL_NODE_URL: ${FIREWALL_NODE_URL:-http://firewall:8092}
       LLM_MODEL: ${LLM_MODEL:-qwen2.5:7b-instruct-q4_K_M}
       EMBEDDING_MODEL: ${EMBEDDING_MODEL:-nomic-embed-text}
       RETRIEVAL_MODE: ${RETRIEVAL_MODE:-keyword}

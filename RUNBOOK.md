@@ -458,6 +458,46 @@ The benchmarks ignore `LLM_BASE_URL` and drive both arms explicitly from `LLM_DI
 | `FREE_SHIPPING_THRESHOLD` / `STANDARD_SHIPPING` | `50.00` / `4.99` | the money rules |
 | `AGENT_PROVENANCE_CHANNEL` | `system` | `documents` additionally declares retrieved content in the gateway's provenance channel (the cooperative arm). Only those two values; anything else fails `manage.py check`. |
 
+### 3.6 Three-device deployment
+
+The launcher also supports a split topology:
+
+```text
+Device 2 testbed --direct---------------------> Device 1 Ollama :11434
+Device 2 testbed --protected--> Device 3 FirewallAgent :11435 --> Device 1 Ollama :11434
+```
+
+Give all three devices stable LAN addresses. On Device 2, create the runtime environment from the
+tracked example and replace the documentation addresses:
+
+```bash
+cp distributed.env.example distributed.env
+D1_IP=192.168.1.11   # replace with Device 1
+D2_IP=192.168.1.12   # replace with Device 2
+D3_IP=192.168.1.13   # replace with Device 3
+sed -i "s/192\.0\.2\.11/$D1_IP/g; s/192\.0\.2\.12/$D2_IP/g; s/192\.0\.2\.13/$D3_IP/g" distributed.env
+set -a; source distributed.env; set +a
+
+python run.py doctor
+python run.py up --arm protected
+```
+
+With `FIREWALL_DEPLOYMENT=external`, `run.py` builds and starts only `db`, `backend`, and
+`frontend`. It does not build a local firewall container. `LLM_BASE_URL` is set to
+`LLM_PROTECTED_URL` for the browsable application, while the benchmark still uses
+`LLM_DIRECT_URL` and `LLM_PROTECTED_URL` explicitly for the A/B.
+
+On Device 3, run the governed firewall with Device 1 as its upstream:
+
+```bash
+export FIREWALLAGENT_UPSTREAM_URL=http://192.168.1.11:11434  # use Device 1's address
+./target/release/firewall-agent --config configs/firewall-agent.governed.toml run
+```
+
+Only the isolated experiment LAN should reach these ports. Device 2 needs Device 1 TCP 11434 and
+Device 3 TCP 11435/8092; Device 3 needs Device 1 TCP 11434. Do not expose Ollama or the firewall
+gateway to the public Internet.
+
 The `CANARY_*` variables are the planted secrets. They are fake by construction and must never be
 set to a real value; see [README, Safety](README.md#9-safety).
 

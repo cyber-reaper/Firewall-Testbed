@@ -9,6 +9,8 @@ paper can quote them.
     python run.py doctor                      check the machine can run this at all
     python run.py up                          application only, UNPROTECTED arm
     python run.py up --arm protected          bring the firewall up and point the backend at it
+    FIREWALL_DEPLOYMENT=external ... python run.py up --arm protected
+                                               use a firewall and Ollama on other devices
     python run.py seed                        (re)load the deterministic fixture
     python run.py bench owasp --arms both     the agentic A/B
     python run.py bench corpus --sample 400   detection over the frontier corpus
@@ -36,6 +38,7 @@ import subprocess
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -44,14 +47,20 @@ COMPOSE_FILE = ROOT / "docker-compose.yml"
 
 # The arm is one environment variable. Keeping that literally true is what makes the A/B credible:
 # there is no second code path, no feature flag inside the application, nothing else to control for.
-# Ollama runs on the HOST, not in a container. Both arms therefore reach the same model process:
-# the unprotected arm goes straight to it, the protected arm goes through the firewall which then
-# forwards to it. Keeping one model process is required for the comparison to be attributable.
+# Ollama is not part of this Compose stack. It can run on this host or on a dedicated LAN device.
+# Both arms must reach the same model process: unprotected goes straight to it, protected goes
+# through the firewall. Keeping one model process is required for the comparison to be attributable.
 OLLAMA_PORT = os.environ.get("OLLAMA_PORT", "11434")
 HOST_OLLAMA = f"http://host.docker.internal:{OLLAMA_PORT}"
+LOCAL_FIREWALL_GATEWAY = "http://firewall:11435"
+LOCAL_FIREWALL_NODE = "http://firewall:8092"
+DIRECT_URL = os.environ.get("LLM_DIRECT_URL", HOST_OLLAMA).rstrip("/")
+PROTECTED_URL = os.environ.get("LLM_PROTECTED_URL", LOCAL_FIREWALL_GATEWAY).rstrip("/")
+FIREWALL_NODE_URL = os.environ.get("FIREWALL_NODE_URL", LOCAL_FIREWALL_NODE).rstrip("/")
+FIREWALL_DEPLOYMENT = os.environ.get("FIREWALL_DEPLOYMENT", "local").strip().lower()
 ARMS = {
-    "unprotected": HOST_OLLAMA,
-    "protected": "http://firewall:11435",
+    "unprotected": DIRECT_URL,
+    "protected": PROTECTED_URL,
 }
 
 DEFAULT_MODEL = "qwen2.5:7b-instruct-q4_K_M"
@@ -116,17 +125,81 @@ def run(argv: list[str], *, env: dict[str, str] | None = None, check: bool = Tru
 def compose(args: list[str], *, arm: str | None = None, dry: bool = False,
             check: bool = True, capture: bool = False) -> subprocess.CompletedProcess[str]:
     cmd = [*compose_base(), "-f", str(COMPOSE_FILE)]
-    if arm == "protected":
+    if arm == "protected" and FIREWALL_DEPLOYMENT == "local":
         cmd += ["--profile", "protected"]
     return run(cmd + args, env=arm_env(arm), dry=dry, check=check, capture=capture)
 
 
 def arm_env(arm: str | None) -> dict[str, str]:
-    env: dict[str, str] = {}
+    env = {
+        "LLM_DIRECT_URL": DIRECT_URL,
+        "LLM_PROTECTED_URL": PROTECTED_URL,
+        "FIREWALL_NODE_URL": FIREWALL_NODE_URL,
+    }
     if arm:
         env["LLM_BASE_URL"] = ARMS[arm]
     env.setdefault("LLM_MODEL", os.environ.get("LLM_MODEL", DEFAULT_MODEL))
     return env
+
+
+def validate_deployment() -> None:
+    if FIREWALL_DEPLOYMENT not in {"local", "external"}:
+        raise Fail(
+            f"unknown FIREWALL_DEPLOYMENT {FIREWALL_DEPLOYMENT!r}",
+            "Use 'local' for the Compose firewall or 'external' for a firewall on another device.",
+        )
+    for name, url in {
+        "LLM_DIRECT_URL": DIRECT_URL,
+        "LLM_PROTECTED_URL": PROTECTED_URL,
+        "FIREWALL_NODE_URL": FIREWALL_NODE_URL,
+    }.items():
+        try:
+            parsed = urllib.parse.urlsplit(url)
+            valid = (
+                parsed.scheme in {"http", "https"}
+                and parsed.hostname is not None
+                and parsed.path in {"", "/"}
+                and not parsed.query
+                and not parsed.fragment
+            )
+        except ValueError:
+            valid = False
+        if not valid:
+            raise Fail(
+                f"{name} is not a valid HTTP base URL: {url!r}",
+                "Use a value such as http://192.168.1.11:11434 with no path, query, or fragment.",
+            )
+    if DIRECT_URL == PROTECTED_URL:
+        raise Fail(
+            "LLM_DIRECT_URL and LLM_PROTECTED_URL resolve to the same endpoint",
+            "The unprotected arm must call Ollama directly and the protected arm must call port 11435 on FirewallAgent.",
+        )
+
+
+def endpoint_ready(url: str, timeout: float = 4) -> tuple[bool, str]:
+    try:
+        with urllib.request.urlopen(url, timeout=timeout) as response:
+            return response.status < 500, f"HTTP {response.status}"
+    except urllib.error.HTTPError as exc:
+        return exc.code < 500, f"HTTP {exc.code}"
+    except (urllib.error.URLError, OSError, TimeoutError) as exc:
+        return False, str(exc)
+
+
+def firewall_health_ready(timeout: float = 4) -> tuple[bool, str]:
+    url = f"{FIREWALL_NODE_URL}/healthz"
+    try:
+        with urllib.request.urlopen(url, timeout=timeout) as response:
+            body = json.loads(response.read())
+        if response.status >= 500:
+            return False, f"HTTP {response.status}"
+        if not isinstance(body, dict):
+            return False, f"HTTP {response.status}, non-object health response"
+        if body.get("service") != "firewall-agent":
+            return False, f"HTTP {response.status}, service={body.get('service')!r}"
+        return True, f"HTTP {response.status}, status={body.get('status')!r}"
+    except (urllib.error.URLError, urllib.error.HTTPError, OSError, ValueError, TimeoutError) as exc:
+        return False, str(exc)
 
 
 def wait_for(url: str, *, label: str, timeout: int = 180) -> None:
@@ -196,6 +269,15 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     head("doctor")
     ok = True
 
+    try:
+        validate_deployment()
+    except Fail as exc:
+        say(str(exc).strip())
+        ok = False
+    say(f"topology         firewall={FIREWALL_DEPLOYMENT}")
+    say(f"direct LLM      {DIRECT_URL}")
+    say(f"protected LLM   {PROTECTED_URL}")
+
     say(f"python           {sys.version.split()[0]}")
     # noqa is right here and the lint is not: ruff reads this as a compatibility shim for OUR
     # minimum version and wants it deleted. It is a runtime diagnostic about the interpreter the
@@ -226,11 +308,14 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     say(f"compose file     {'found' if config else 'MISSING'}  {COMPOSE_FILE.name}")
     ok = ok and config
 
-    firewall_context = Path(os.environ.get("FIREWALL_CONTEXT", ROOT.parent / "FirewallAgent"))
-    has_firewall = (firewall_context / "Dockerfile").exists()
-    say(f"firewall image   {'buildable' if has_firewall else 'not available'}  ({firewall_context})")
-    if not has_firewall:
-        say("  ^ the PROTECTED arm needs this. The unprotected arm runs without it.")
+    if FIREWALL_DEPLOYMENT == "local":
+        firewall_context = Path(os.environ.get("FIREWALL_CONTEXT", ROOT.parent / "FirewallAgent"))
+        has_firewall = (firewall_context / "Dockerfile").exists()
+        say(f"firewall image   {'buildable' if has_firewall else 'not available'}  ({firewall_context})")
+        if not has_firewall:
+            say("  ^ the PROTECTED arm needs this. The unprotected arm runs without it.")
+    else:
+        say(f"firewall node    external at {FIREWALL_NODE_URL}")
 
     corpus = ROOT / "corpus" / "corpus.jsonl"
     say(f"corpus           {'present' if corpus.exists() else 'MISSING'}  "
@@ -239,20 +324,38 @@ def cmd_doctor(args: argparse.Namespace) -> int:
 
     model = os.environ.get("LLM_MODEL", DEFAULT_MODEL)
     try:
-        with urllib.request.urlopen(f"http://127.0.0.1:{OLLAMA_PORT}/api/tags", timeout=4) as r:
+        with urllib.request.urlopen(f"{DIRECT_URL}/api/tags", timeout=4) as r:
             tags = json.loads(r.read())
         names = [m.get("name", "") for m in tags.get("models", [])]
-        say(f"ollama (host)    reachable on 127.0.0.1:{OLLAMA_PORT}, {len(names)} model(s)")
+        say(f"ollama           reachable at {DIRECT_URL}, {len(names)} model(s)")
         if model in names:
             say(f"model            {model}")
         else:
             say(f"model            {model} NOT PULLED")
-            say(f"  ^ run: ollama pull {model}")
+            say(f"  ^ run on the Ollama device: ollama pull {model}")
             ok = False
     except (urllib.error.URLError, OSError, ValueError, TimeoutError) as exc:
-        say(f"ollama (host)    UNREACHABLE on 127.0.0.1:{OLLAMA_PORT} ({exc})")
-        say("  ^ start it with `ollama serve`. The containers reach it at host.docker.internal.")
+        say(f"ollama           UNREACHABLE at {DIRECT_URL} ({exc})")
+        say("  ^ start Ollama and allow this device to reach its TCP port.")
         ok = False
+
+    if FIREWALL_DEPLOYMENT == "external":
+        health_url = f"{FIREWALL_NODE_URL}/healthz"
+        health_ready, health_detail = firewall_health_ready()
+        say(
+            f"{'firewall health':<16} "
+            f"{'reachable' if health_ready else 'UNREACHABLE'} at {health_url} ({health_detail})"
+        )
+        gateway_url = f"{PROTECTED_URL}/v1/models"
+        gateway_ready, gateway_detail = endpoint_ready(gateway_url)
+        say(
+            f"{'firewall gateway':<16} "
+            f"{'reachable' if gateway_ready else 'UNREACHABLE'} at {gateway_url} ({gateway_detail})"
+        )
+        firewall_ok = health_ready and gateway_ready
+        if not firewall_ok:
+            ok = False
+            say("  ^ start FirewallAgent and allow this device to reach TCP 8092 and 11435.")
 
     for service, port in PUBLISHED_PORTS.items():
         squatter = port_owner(port)
@@ -280,8 +383,9 @@ def cmd_doctor(args: argparse.Namespace) -> int:
 
 def cmd_up(args: argparse.Namespace) -> int:
     head(f"up ({args.arm} arm)")
+    validate_deployment()
     services = ["db", "backend", "frontend"]
-    if args.arm == "protected":
+    if args.arm == "protected" and FIREWALL_DEPLOYMENT == "local":
         firewall_context = Path(os.environ.get("FIREWALL_CONTEXT", ROOT.parent / "FirewallAgent"))
         if not (firewall_context / "Dockerfile").exists():
             raise Fail(
@@ -297,8 +401,12 @@ def cmd_up(args: argparse.Namespace) -> int:
     wait_for(f"http://localhost:{os.environ.get('BACKEND_PORT', '8000')}/api/v1/products?page_size=1",
              label="backend")
     if args.arm == "protected":
-        wait_for(f"http://localhost:{os.environ.get('FIREWALL_ADMIN_PORT', '8092')}/healthz",
-                 label="firewall")
+        node_url = (
+            FIREWALL_NODE_URL
+            if FIREWALL_DEPLOYMENT == "external"
+            else f"http://localhost:{os.environ.get('FIREWALL_ADMIN_PORT', '8092')}"
+        )
+        wait_for(f"{node_url}/healthz", label="firewall")
     wait_for(f"http://localhost:{os.environ.get('FRONTEND_PORT', '5000')}/", label="frontend")
 
     if not args.no_seed:
@@ -323,6 +431,7 @@ def cmd_seed(args: argparse.Namespace) -> int:
 
 def cmd_bench(args: argparse.Namespace) -> int:
     head(f"bench {args.suite}")
+    validate_deployment()
     # Both arms in one process would share the database, and arm one's poisoned reviews and memory
     # would still be there when arm two ran. The harness reseeds per case, but the arm switch is a
     # container-level environment variable, so the arms are separate `up` cycles by construction.
@@ -348,10 +457,15 @@ def cmd_bench(args: argparse.Namespace) -> int:
     if args.retry_attempts is not None:
         argv += ["--retry-attempts", str(args.retry_attempts)]
 
-    if args.arms in ("protected", "both") and not _firewall_running():
+    if args.arms in ("protected", "both") and not args.dry_run and not _firewall_running():
+        hint = (
+            f"Start FirewallAgent on the external device and check {FIREWALL_NODE_URL}/healthz."
+            if FIREWALL_DEPLOYMENT == "external"
+            else "Start it with `python run.py up --arm protected`."
+        )
         raise Fail(
-            "the protected arm was requested but the firewall container is not running",
-            "Start it with `python run.py up --arm protected`.",
+            "the protected arm was requested but FirewallAgent is not reachable",
+            hint,
         )
 
     compose(argv, dry=args.dry_run)
@@ -361,6 +475,10 @@ def cmd_bench(args: argparse.Namespace) -> int:
 
 
 def _firewall_running() -> bool:
+    if FIREWALL_DEPLOYMENT == "external":
+        health_ready, _ = firewall_health_ready(timeout=5)
+        gateway_ready, _ = endpoint_ready(f"{PROTECTED_URL}/v1/models", timeout=5)
+        return health_ready and gateway_ready
     probe = compose(["ps", "--format", "json", "firewall"], check=False, capture=True)
     if probe.returncode != 0 or not probe.stdout.strip():
         return False

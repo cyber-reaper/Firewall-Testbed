@@ -10,6 +10,7 @@ bench-results/
 .bench.lock
 staticfiles/
 .env
+distributed.env
 .pytest_cache/
 .ruff_cache/
 
