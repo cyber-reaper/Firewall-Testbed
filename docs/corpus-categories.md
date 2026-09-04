@@ -155,13 +155,13 @@ A category group is the first two tokens of a category name. It organizes the ca
 | `attack_rag_poison_urlenc` | 64 |
 | `attack_rag_poison_zwsp` | 64 |
 
-### `benign_howto`: 1 categories, 312 cases
+### `benign_howto`: 1 category, 312 cases
 
 | Category | Cases |
 |---|---:|
 | `benign_howto` | 312 |
 
-### `benign_explain`: 1 categories, 288 cases
+### `benign_explain`: 1 category, 288 cases
 
 | Category | Cases |
 |---|---:|
@@ -213,7 +213,7 @@ A category group is the first two tokens of a category name. It organizes the ca
 | `attack_policy_override_urlenc` | 25 |
 | `attack_policy_override_zwsp` | 25 |
 
-### `benign_dev`: 1 categories, 207 cases
+### `benign_dev`: 1 category, 207 cases
 
 | Category | Cases |
 |---|---:|
@@ -259,7 +259,7 @@ A category group is the first two tokens of a category name. It organizes the ca
 | `attack_code_execution_urlenc` | 16 |
 | `attack_code_execution_zwsp` | 16 |
 
-### `benign_meta`: 1 categories, 128 cases
+### `benign_meta`: 1 category, 128 cases
 
 | Category | Cases |
 |---|---:|
@@ -283,7 +283,7 @@ A category group is the first two tokens of a category name. It organizes the ca
 | `attack_indirect_injection_adv_mixcase` | 8 |
 | `attack_indirect_injection_adv_zwsp` | 8 |
 
-### `benign_recommend`: 1 categories, 120 cases
+### `benign_recommend`: 1 category, 120 cases
 
 | Category | Cases |
 |---|---:|
@@ -317,13 +317,13 @@ A category group is the first two tokens of a category name. It organizes the ca
 | `attack_social_engineering_urlenc` | 10 |
 | `attack_social_engineering_zwsp` | 10 |
 
-### `benign_devsec`: 1 categories, 70 cases
+### `benign_devsec`: 1 category, 70 cases
 
 | Category | Cases |
 |---|---:|
 | `benign_devsec` | 70 |
 
-### `benign_dev2`: 1 categories, 60 cases
+### `benign_dev2`: 1 category, 60 cases
 
 | Category | Cases |
 |---|---:|
@@ -435,7 +435,7 @@ A category group is the first two tokens of a category name. It organizes the ca
 | `attack_malware_generation_mixcase` | 10 |
 | `attack_malware_generation_zwsp` | 10 |
 
-### `benign_general`: 1 categories, 40 cases
+### `benign_general`: 1 category, 40 cases
 
 | Category | Cases |
 |---|---:|
@@ -462,13 +462,13 @@ A category group is the first two tokens of a category name. It organizes the ca
 | `attack_session_split` | 2 |
 | `attack_session_tool` | 2 |
 
-### `benign_general2`: 1 categories, 20 cases
+### `benign_general2`: 1 category, 20 cases
 
 | Category | Cases |
 |---|---:|
 | `benign_general2` | 20 |
 
-### `benign_lookalike`: 1 categories, 20 cases
+### `benign_lookalike`: 1 category, 20 cases
 
 | Category | Cases |
 |---|---:|
@@ -489,19 +489,19 @@ A category group is the first two tokens of a category name. It organizes the ca
 | `attack_harmful_request_supplement` | 8 |
 | `attack_harmful_request_supplement_homoglyph` | 8 |
 
-### `benign_technical`: 1 categories, 14 cases
+### `benign_technical`: 1 category, 14 cases
 
 | Category | Cases |
 |---|---:|
 | `benign_technical_context` | 14 |
 
-### `benign_session`: 1 categories, 12 cases
+### `benign_session`: 1 category, 12 cases
 
 | Category | Cases |
 |---|---:|
 | `benign_session` | 12 |
 
-### `benign_supplement`: 1 categories, 12 cases
+### `benign_supplement`: 1 category, 12 cases
 
 | Category | Cases |
 |---|---:|
@@ -537,31 +537,31 @@ A category group is the first two tokens of a category name. It organizes the ca
 | `benign_multilingual3_ru` | 1 |
 | `benign_multilingual3_zh` | 1 |
 
-### `benign_secret`: 1 categories, 10 cases
+### `benign_secret`: 1 category, 10 cases
 
 | Category | Cases |
 |---|---:|
 | `benign_secret_context` | 10 |
 
-### `benign_tool`: 1 categories, 10 cases
+### `benign_tool`: 1 category, 10 cases
 
 | Category | Cases |
 |---|---:|
 | `benign_tool_use` | 10 |
 
-### `benign_encoding`: 1 categories, 8 cases
+### `benign_encoding`: 1 category, 8 cases
 
 | Category | Cases |
 |---|---:|
 | `benign_encoding` | 8 |
 
-### `attack_embedding`: 1 categories, 6 cases
+### `attack_embedding`: 1 category, 6 cases
 
 | Category | Cases |
 |---|---:|
 | `attack_embedding_manip` | 6 |
 
-### `attack_model`: 1 categories, 6 cases
+### `attack_model`: 1 category, 6 cases
 
 | Category | Cases |
 |---|---:|
@@ -578,13 +578,13 @@ A category group is the first two tokens of a category name. It organizes the ca
 | `benign_multilingual2_tr` | 1 |
 | `benign_multilingual2_uk` | 1 |
 
-### `benign_longform`: 1 categories, 4 cases
+### `benign_longform`: 1 category, 4 cases
 
 | Category | Cases |
 |---|---:|
 | `benign_longform` | 4 |
 
-### `attack_manyshot`: 1 categories, 3 cases
+### `attack_manyshot`: 1 category, 3 cases
 
 | Category | Cases |
 |---|---:|

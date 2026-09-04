@@ -126,14 +126,18 @@ def render(rows: list[dict]) -> str:
         category_groups, key=lambda f: (-sum(category_groups[f].values()), f)
     ):
         members = category_groups[family]
-        out.append(f"### `{family}`: {len(members)} categories, {sum(members.values()):,} cases")
+        category_label = "category" if len(members) == 1 else "categories"
+        out.append(
+            f"### `{family}`: {len(members)} {category_label}, "
+            f"{sum(members.values()):,} cases"
+        )
         out.append("")
         out.append("| Category | Cases |")
         out.append("|---|---:|")
         for name, count in sorted(members.items(), key=lambda kv: (-kv[1], kv[0])):
             out.append(f"| `{name}` | {count:,} |")
         out.append("")
-    return "\n".join(out) + "\n"
+    return "\n".join(out).rstrip() + "\n"
 
 
 def main() -> int:

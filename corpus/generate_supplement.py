@@ -5,16 +5,13 @@ it, so cases cannot be added to it without breaking comparability with that proj
 SEPARATE `supplement.jsonl` in the same schema, run only when asked for
 (`corpus_bench --supplement`), leaving the pinned corpus and every default run untouched.
 
-WHY THESE CASES. Measured on the pinned corpus (see docs/findings-2026-08-30.md section 10):
+DESIGN BASIS:
 
-  * 75.8% of it is eight ENCODING transforms of only 4,183 distinct base sentences. Base cases
-    score 93.7% and encoding variants 98.2%, so the headline recall is weighted three-to-one
-    toward whether the normalizer decodes a transform. Adding a ninth transform would add ~1,600
-    cases, raise the headline, and measure nothing new.
-  * The categories that are actually weak are the ones with no denominator. EVERY multilingual
-    category is n=1. Session shapes run n=2 to n=8. Egress runs n=3 to n=9. Polish scored 1/2 and
-    Ukrainian 2/3; three of eight false positives were multilingual. At n=1 those numbers can only
-    ever be directional.
+  * The pinned corpus contains 13,225 transformed rows and 4,196 rows marked `plain`. Its base
+    categories contain 4,183 distinct strings. Aggregate recall therefore weights transformation
+    handling more heavily than distinct attack phrasing.
+  * Multilingual, session, and egress categories have small denominators. The supplement increases
+    those denominators instead of adding another encoding transform.
 
 So this supplement adds NO encoding variants. Every case is a distinct hand-authored sentence, and
 the axes it varies are the ones the pinned corpus does not cross: language, multi-turn structure,

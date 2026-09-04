@@ -612,12 +612,6 @@ nothing else in the entry needs to change.
 
 ## Further reading
 
-* **[docs/findings-2026-08-30.md](docs/findings-2026-08-30.md)**: **results.** The first application-level
-  A/B this project produced — five configurations, what each one prevented and what each one cost,
-  and the three findings that only appear once you run it: a block is not always a prevention, the
-  false positives are phrasing-sensitive, and the detector that misfires on tool arguments is also
-  the one carrying most of the signal. Includes a conclusion later arms refuted, corrected in place
-  rather than removed. Read this before quoting any number from this repository.
 * **[docs/corpus-categories.md](docs/corpus-categories.md)**: all 272 detection-corpus categories,
   48 catalogue groups, and the transformation-family partition, generated from the corpus by
   `python corpus/categorise.py` so it cannot drift.

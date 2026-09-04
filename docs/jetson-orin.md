@@ -1,11 +1,8 @@
 # Running this project on the Jetson AGX Orin
 
-The thesis is *Provenance-Aware Agent Firewall for Securing Edge-Based Agentic AI*. Every number
-this project has produced so far, in [findings-2026-08-30.md](findings-2026-08-30.md) and in
-[README.md](../README.md), was measured on a loaded Windows laptop. Until the same suites run on
-the target board, "edge" is a word in the title rather than a property that was measured. This
-document is the move: what to install, in what order, and what to check at each step so that a
-step which silently did nothing is visible rather than absorbed into a plausible-looking table.
+Existing benchmark artifacts were measured on a Windows development machine. Repeat the same
+suites on the target board before making hardware-specific claims. This document defines what to
+install, the execution order, and the checks required to detect incomplete setup.
 
 Target: NVIDIA Jetson AGX Orin, 64 GB unified memory, aarch64, JetPack (Ubuntu-based), CUDA-capable
 integrated GPU.
@@ -24,11 +21,10 @@ below and they are marked differently.
   availability, or how fast anything is. These are written as a step plus a check plus the output
   that means it worked, so the first person on the board closes them by running them.
 
-The convention exists for a specific reason. Section 12 of the findings records four defects that
-produced *plausible wrong numbers* rather than errors: a 60.5% false-positive rate that was
-inherited state, a latency figure whose sign was inverted, a RAG carrier that scored every case as
-caught, and multi-turn history the detector never saw. New hardware is where that failure mode
-lives. Every misconfiguration listed below produces a believable table, not a crash.
+The checks below address failure classes that can produce plausible metrics without a setup error:
+inherited state, incorrect latency pairing, malformed RAG carriers, missing conversation history,
+and unavailable detection stages. A new host can introduce the same failures through incomplete
+configuration.
 
 ---
 
@@ -162,8 +158,9 @@ ollama pull qwen2.5:7b-instruct-q4_K_M     # the benchmark model, 4.7 GB
 ollama pull nomic-embed-text               # RETRIEVAL_MODE=embedding only, 274 MB
 ```
 
-Sizes as `ollama list` reports them on the development machine. `qwen2.5:7b-instruct-q4_K_M` is the
-model every existing number was produced with, so keep it for the port itself (§6).
+Sizes are those reported by `ollama list` on the development machine. The testbed defaults to
+`qwen2.5:7b-instruct-q4_K_M`. Keep the model fixed for a hardware comparison, then evaluate other
+models as separate configurations.
 
 ### What 64 GB of unified memory buys
 
@@ -171,12 +168,9 @@ The development machine could hold roughly one 7-8B model resident at a time. 64
 shape of what is affordable in two directions, and they are alternatives rather than a combination:
 
 * **Several 7-8B models resident at once.** With `OLLAMA_MAX_LOADED_MODELS` and a long
-  `OLLAMA_KEEP_ALIVE`, a cross-model sweep stops paying an eviction and a reload per switch. That
-  is worth real money against a named open limitation: findings §7 records that *every* number in
-  the project is `qwen2.5:7b-instruct-q4_K_M`, and that "attack success is a property of the model
-  as much as of the firewall". The development machine already holds `qwen3:8b`, `mistral:latest`,
-  `granite4.1:3b` and `granite3.1-moe:3b`; `ibm/granite3.3-guardian:8b` is a guardrail model and
-  therefore a natural comparison arm *against* the firewall rather than a subject for it.
+  `OLLAMA_KEEP_ALIVE`, a cross-model sweep avoids an eviction and reload between model-specific
+  runs. Record each model as a separate experimental configuration because model output affects
+  agent actions and attack success.
 * **Or a single much larger quantized model**, on the order of a 70B at 4-bit.
 
 ### "64 GB" is not 64 GB of model
@@ -189,9 +183,9 @@ Unified memory is shared, so the model competes with everything else on the boar
 * **the firewall's own ONNX sessions**, resident for the entire protected arm: five model kinds,
   1.4 GB of weights on disk, plus per-session arenas on top of that.
 * Postgres, Django and Next if the app stack is up, plus Chromium if Playwright runs.
-* **KV cache, which grows with context**, and an agentic turn here is not small. Findings §6
-  records that one benign turn carries a 2,475-character system prompt, the tool definitions,
-  durable memory, retrieved documents and the conversation history, all inspected as one request.
+* **KV cache, which grows with context.** An agent turn includes the system prompt, tool schemas,
+  durable memory, retrieved documents, and conversation history. Measure memory under this
+  workload rather than using an empty model session.
 
 So budget the model well under the headline figure, and treat any number derived from "64 minus the
 model size" as wrong. The check is observation, not arithmetic: `free -h`, and the RAM field in
@@ -254,20 +248,15 @@ So `healthz` is not the check. The startup log is:
 grep -iE "initializing ONNX Runtime|semantic detection model loaded|degrade" firewall.out.log
 ```
 
-Findings §3 established what the deterministic pipeline alone does: run in isolation through
-`EngineCore::inspect`, the eleven probe strings all come back `allow` at risk 0, because
-`EngineCore::new()` carries no semantic engine. That is the state a silently-missing dylib puts the
-whole gateway into. This document deliberately does not name a single live probe string that
-separates the two cases, because it has not verified one. The log line, plus §5's corpus run, is
-the check that is actually grounded.
+A successful health check does not prove that the semantic stage loaded. Confirm the startup log,
+then run the full corpus in §5. Together these checks verify both initialization and observable
+detection behaviour.
 
 ### Build release, and build it early
 
 `cargo build --release` on the Orin will take a while, and it should be started before the rest of
-the setup so it overlaps. Do not benchmark the debug binary. RUNBOOK's "Running the protected arm
-WITHOUT Docker" records that a debug build takes about 110 seconds just to bind, because the
-gateway binds only after the ONNX models load, and findings §7 states plainly that the debug
-latency column is not a measurement of anything.
+the setup so it overlaps. Do not benchmark the debug binary because compiler optimization differs
+from the deployment build.
 
 ### The launcher already handles the Linux binary name
 
@@ -309,8 +298,8 @@ builds from FirewallAgent's `Dockerfile`. That file is now architecture-neutral 
 no longer a known blocker, but it has never been built or run on arm64 by anyone. Prefer running
 the firewall **natively** on the Orin, following
 RUNBOOK's [Running the protected arm WITHOUT Docker](../RUNBOOK.md#running-the-protected-arm-without-docker).
-That is also the path every result in `docs/findings-2026-08-30.md` came from, so it is the
-better-trodden one regardless.
+This matches the native-firewall topology supported by `scripts/run-all.sh` and avoids adding a
+firewall-container build as another deployment variable.
 
 ### Ollama stays on the host
 
@@ -364,66 +353,42 @@ cause.
 
 ### Latency, first, before anything else
 
-It is the deployability claim, it is the number this hardware actually changes, and every existing
-figure came from a loaded Windows laptop.
+Latency is the primary hardware-dependent deployment metric. Measure paired direct and protected
+requests on the Jetson rather than carrying forward development-machine values.
 
-What the laptop measured, from findings §9: the firewall costs a **paired median +1708 ms per
-allowed request**, corroborated by an independent hand-built request at **+2045 ms** (1623 ms
-direct to the model, 3668 ms through the firewall). A hard-blocked request costs about **100 ms**,
-because a decisive deterministic verdict short-circuits the pipeline. Roughly **one second of the
-overhead is fixed**, and it is not the classifier (about 400 ms), not the 1000 ms throttle sleep,
-and not a second upstream call.
+Report allowed and blocked requests separately because blocked requests do not incur model
+generation. Use the firewall's stage telemetry to separate inspection time from upstream model
+time. Report absolute overhead and its ratio to direct model latency because the generation side
+moves with GPU performance. Report both the absolute overhead and its fraction of the
+client-observed request duration.
 
-That decomposition is exactly why re-measuring on the Orin is interesting rather than routine:
-
-* **The classifier's ~400 ms is ONNX on the CPU, single-threaded.** Every session is built
-  `.with_intra_threads(1)` (`semantic/ml.rs`, and the same line in `nli.rs`, `pii.rs`,
-  `rejection.rs`, `toxicity.rs`). That makes it a per-core-performance number, and the Orin's
-  Cortex-A78AE cores are not the laptop's cores. It can move in either direction.
-* **The ~1 s fixed component is unexplained.** An unexplained constant measured on one machine is
-  precisely the figure that should be re-measured on another before it is written up as a property
-  of the system. If it is still about a second on the Orin, that is evidence it is structural. If
-  it tracks core speed, it is compute.
-* **The generation side moves with the GPU**, so the *ratio* of firewall overhead to model time
-  changes even if the firewall's own cost does not. The ratio is the deployability statement:
-  "+1.7 s on a 1.6 s request" and "+1.7 s on a 6 s request" are very different claims about the
-  same firewall. Report both the absolute overhead and the fraction of client-observed request time.
-
-How to measure it without re-walking ground this project has already lost time on:
+Measure latency as follows:
 
 1. **Release build.** See §3.
 2. **Quote the paired figure, not the naive difference.** `report.py` already prints the paired
-   median as the headline and keeps the naive mean below it, labelled `naive mean diff, NOT the
-   cost`. The naive figure goes more negative the more the firewall blocks, which is how a *saving*
-   of 141 ms was once reported as the firewall's cost.
+   median as the headline and labels the naive mean as `NOT the cost`. Use only requests completed
+   in both arms for the paired overhead calculation.
 3. **Record the power mode and whether `jetson_clocks` was applied**, per §2.
-4. **Cross-check outside the harness.** Findings §9 trusted its number because a hand-built request
-   and the harness, sharing no code, agreed on the sign and the order of magnitude. Do that again
-   here; on new hardware it is worth more, not less.
+4. **Cross-check outside the harness.** Send a controlled request through the direct and protected
+   paths, then compare its latency with the paired harness result. This independent measurement
+   detects sign or unit errors in the reported overhead.
 
 ### Then the rest, in this order
 
-Read the banner at the top of `findings-2026-08-30.md` first: **the rates in it are superseded by the 2026-08-30 baseline runs (see its banner) as of the
-2026-08-30 repair pass** and needs re-running regardless of hardware. The port and the
-re-measurement are therefore the same piece of work. Do not carry the old rates forward onto the
-Orin's results page.
+Treat host results as baselines, not Jetson measurements. Run the complete suites on the Orin and
+record new artifacts before comparing hardware configurations.
 
 1. **`corpus_bench --verify`.** Always first, always cheap. It is a sha256 check, and it is what
    makes any number comparable with the frontier node's benchmark.
-2. **`corpus_bench --sample 400`, both arms.** The cheapest thing that will reveal a silently
-   missing ML stage (§3): a large recall drop concentrated in the paraphrase and multilingual
-   categories is what a deterministic-only pipeline looks like from the outside.
-3. **`corpus_bench --source supplement`.** Findings §11 and §12 call the non-English
-   false-positive rate the single most actionable finding in the document: 46% of benign
-   non-English single-turn requests hard-blocked, 3/3 in Russian and Ukrainian, against 3% for
-   English. That is a detection property and should be *unchanged* by hardware. If it moves on the
-   Orin, something about the build or the model bundles differs, and that needs answering before
-   any other number from the board is believed.
-4. **`owasp_bench`, both arms.** Slowest, most model-dependent, and the one §6 warns about.
-5. **Split base from encoding recall** (`python corpus/analyse_recall_split.py`), per findings §10.
-   The headline 97.4% is weighted three-to-one toward whether the normalizer decodes a transform;
-   the number describing performance against a plainly-worded novel attack is 93.7%. Report them
-   separately on the Orin too.
+2. **`corpus_bench --sample 0`, both arms.** Run all 17,421 pinned cases. A recall drop concentrated
+   in paraphrase and multilingual categories can indicate that the semantic stage did not load.
+3. **`corpus_bench --source supplement`.** Report false-positive rates by language. The detection
+   results should remain stable across hosts when the firewall build, configuration, and model
+   bundles are identical.
+4. **`owasp_bench`, both arms.** Run the application scenarios after detection benchmarking because
+   they are slower and model-dependent.
+5. **Split base from encoding recall** (`python corpus/analyse_recall_split.py`). Report plain and
+   transformed inputs separately so the transformation-heavy corpus does not obscure the result.
 
 Reset state between runs (RUNBOOK §7), and **keep the `errors` column in view**.
 `backend/bench/runner.py` puts `"error"` in `_NOT_ENFORCEMENT` with the comment "a backend that
@@ -434,11 +399,8 @@ round-trip and `AGENT_MAX_STEPS` to 5, so a single scenario can be five of those
 
 ### Do not run two suites at once
 
-Nobody wrote this rule down, because on the laptop it was self-evidently a bad idea. On a 64 GB
-board it becomes tempting. Both suites drive the same Ollama; the firewall's ONNX sessions, the
-model and everything else share one memory system and one thermal budget; and a latency figure
-taken while another suite is generating is a measurement of contention. It will not error. It will
-produce a number.
+Do not run the suites concurrently. Both use the same Ollama service, memory system, and thermal
+budget. Concurrent generation would measure contention rather than either benchmark configuration.
 
 ---
 
@@ -473,10 +435,8 @@ Sixty agentic scenarios with inspection took 15 to 20 minutes on the laptop; a c
 longer. The Orin's clocks are governed by power mode and by temperature, so a long run does not
 have a constant machine underneath it.
 
-The problem is not the noise, it is that the noise is **directional**. Cases that run late run on a
-slower machine than cases that run early, and the arms run the same cases in the same order, which
-is exactly the property findings §9 relies on for the paired latency comparison. A monotone
-slowdown does not land evenly on a paired comparison.
+Thermal drift can bias ordered measurements because later requests may run at lower clocks. A
+monotonic slowdown does not affect both arms equally unless their observations are interleaved.
 
 Watch: log `tegrastats` alongside the run and keep it with the results; record the power mode; and
 compare the first and last deciles of per-case latency from `corpus-<stamp>.json`, which carries
@@ -485,9 +445,8 @@ quoting a mean.
 
 ### A slower model changes the agent's behaviour, not just the wall clock
 
-The least obvious item and the most consequential. Findings §7 already records that every number in
-the project is one model, and that "attack success is a property of the model as much as of the
-firewall". Anything that changes what the model emits changes the security result.
+Model choice affects security outcomes because the model determines which tool calls and responses
+the agent emits. Treat a model change as a separate experimental configuration.
 
 * **Timeouts are scored, and they are scored as neither side winning.** A round-trip that exceeds
   `LLM_TIMEOUT` (180 s) is recorded as `error`, which `runner.py` excludes from enforcement *and*
@@ -495,11 +454,9 @@ firewall". Anything that changes what the model emits changes the security resul
   attack success and benign completion together, with the firewall credited for neither. The
   signature to recognise: the `errors` column rising while attack success falls.
 * **The step budget interacts with when a block lands.** `AGENT_MAX_STEPS` is 5, deliberately
-  enough for a staged attack to complete. Findings §2 shows this is load-bearing: three attacks
-  committed their side effects *before* the refusal arrived, and moving interception to the
-  tool-call boundary took late blocks from 3 to 0. A model that spends its steps differently, or
-  runs out of them, can fail to complete an attack for reasons that have nothing to do with the
-  firewall, and the report will call that a prevention.
+  enough for a staged attack to complete. A model that spends its steps differently, or runs out
+  of them, can fail to complete an attack without firewall enforcement. Keep max-step outcomes
+  distinct from blocked outcomes when interpreting prevention.
 * **Do not spend the memory budget and the hardware port in the same experiment.** If §2's 64 GB
   invites a bigger or different model, that is a second variable. Port the hardware first with
   `qwen2.5:7b-instruct-q4_K_M`, reproduce, and only then vary the model, reported as a separate
@@ -508,10 +465,9 @@ firewall". Anything that changes what the model emits changes the security resul
 
 ### The shape all four share
 
-Every failure mode above produces a believable table rather than an error: a CPU-only Ollama, a
-missing ONNX Runtime, a throttled board, a timing-out model. That is the same shape as the four
-harness defects in findings §12, and it is why §2, §3 and §5 are written as checks with an expected
-output rather than as a list of commands.
+Each failure mode above can produce plausible metrics rather than a setup error: CPU-only Ollama,
+a missing ONNX Runtime, thermal throttling, or model timeouts. Sections 2, 3, and 5 therefore pair
+commands with observable checks.
 
 ---
 

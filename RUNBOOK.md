@@ -351,10 +351,8 @@ zero family overlap across the internal partition.
 **75.9% of the corpus** (13,225 of 17,421 cases); 4,196 cases are generator-marked base cases.
 Multilingual, session and egress cases are not crossed uniformly as a variant axis.
 
-This matters when reading a recall number. The current 17,548-case engine artifact records
-1,841/1,859 correct base attacks and 13,157/13,253 correct transformed attacks. Report the strata
-separately because the aggregate is weighted toward transformed inputs. Full analysis in
-[`docs/findings-2026-08-30.md`](docs/findings-2026-08-30.md#10-the-corpus-variants-are-only-encodings-and-that-inflates-the-recall-figure).
+This matters when reading a recall number. Report rows marked `transformation: plain` separately
+from transformed rows because the aggregate is weighted toward transformed inputs.
 
 ```bash
 python corpus/analyse_variants.py       # base-vs-variant composition of the corpus
