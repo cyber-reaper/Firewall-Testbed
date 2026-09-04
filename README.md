@@ -31,7 +31,7 @@ attributable to the firewall and to nothing else. `backend/core/llm.py` is the s
 LLM call in the repository passes through, and it is the only place the URL is read.
 
 Northwind is a separate project and a separate git repository from
-[FirewallAgent](../FirewallAgent). It carries its own byte-identical copy of the frontier node's
+[FirewallAgent](https://github.com/balsinglawi/FirewallAgent). It carries its own byte-identical copy of the frontier node's
 detection corpus and depends on nothing outside this tree.
 
 To run it, see **[RUNBOOK.md](RUNBOOK.md)**.
