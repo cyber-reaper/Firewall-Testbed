@@ -1,4 +1,4 @@
-"""The frontier node's detection corpus, loaded for end-to-end use.
+"""Load the frontier node's detection corpus for HTTP-path benchmarking.
 
 `corpus/corpus.jsonl` is a byte-identical copy of the corpus the frontier node's
 `tests/detection_benchmark.rs` scores against (17,421 labelled cases, 272 categories, a 1/8

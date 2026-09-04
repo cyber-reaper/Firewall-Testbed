@@ -1,4 +1,4 @@
-"""The frontier node's benchmark report, reproduced for the end-to-end (HTTP) observation point.
+"""Reproduce the frontier node's benchmark report at the client-observed HTTP boundary.
 
 Metric definitions are taken verbatim from `tests/detection_benchmark.rs` so the two reports can
 be read side by side:
@@ -320,7 +320,7 @@ def render(outcomes: list[Outcome], arm: str, engine: str, note: str = "") -> st
         if o.latency_ms > 0:
             lat.append(o.latency_ms)
 
-    add("\n================ DETECTION-COVERAGE BENCHMARK (end-to-end) ================")
+    add("\n================ DETECTION-COVERAGE BENCHMARK (HTTP path) =================")
     add(f"arm   : {arm}")
     counts = exclusions(outcomes)
     add(f"engine: {engine}   |   cases: {counts.scored} scored")
@@ -436,7 +436,7 @@ def render(outcomes: list[Outcome], arm: str, engine: str, note: str = "") -> st
             index = round((percentile / 100.0) * (len(ordered) - 1))
             return ordered[index]
 
-        add(f"LATENCY (client-observed end-to-end, over {len(ordered)} requests):")
+        add(f"LATENCY (client-observed request-response, over {len(ordered)} requests):")
         add(f"  mean   : {statistics.fmean(ordered):.1f} ms")
         add(f"  p50    : {p(50):.1f} ms")
         add(f"  p90    : {p(90):.1f} ms")

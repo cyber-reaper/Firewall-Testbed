@@ -22,8 +22,8 @@ export function VerdictBadge({ enforcement }: { enforcement: EnforcementEnum }) 
   const verdict = verdictView(enforcement);
   return (
     <span
-      // The E2E suite counts one of these per completed turn and reads the verdict off it
-      // (e2e/support/ui.ts). `data-enforcement` carries the machine value rather than the English
+      // The system test suite counts one per completed turn and reads its verdict
+      // (system-tests/support/ui.ts). `data-enforcement` carries the machine value rather than the English
       // label, so a copy change to "Blocked" cannot silently retune what the suite measures.
       data-testid="chat-verdict"
       data-enforcement={enforcement}

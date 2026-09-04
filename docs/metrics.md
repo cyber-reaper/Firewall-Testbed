@@ -92,7 +92,7 @@ sample)` rather than printing a zero.
 
 ### LATENCY
 
-Client-observed end-to-end wall clock per request: mean, p50, p90, p95, p99, max. This is the *full
+Client-observed request-response wall-clock duration: mean, p50, p90, p95, p99, max. This is the *full
 round trip*, including the upstream generation for allowed cases, not the inspection cost alone.
 The comparison block's **added latency**, protected mean minus unprotected mean, is the closer
 proxy for what inspection costs.

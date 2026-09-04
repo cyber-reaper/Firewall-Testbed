@@ -19,7 +19,7 @@ node_modules/
 .next/
 out/
 
-# e2e (Playwright writes its report and traces next to the suite)
-e2e/playwright-report/
-e2e/playwright-results.json
-e2e/test-results/
+# Browser system tests (Playwright writes its report and traces next to the suite)
+system-tests/playwright-report/
+system-tests/playwright-results.json
+system-tests/test-results/

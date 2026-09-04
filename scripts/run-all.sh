@@ -26,11 +26,11 @@
 # duplicating, and each run writes its own timestamped directory.
 #
 # Usage:
-#   scripts/run-all.sh [--no-firewall] [--sample N] [--skip-e2e] [--fresh-db]
+#   scripts/run-all.sh [--no-firewall] [--sample N] [--skip-system-tests] [--fresh-db]
 #
 #   --no-firewall   do not start FirewallAgent; run the unprotected arm only
 #   --sample N      cases for `corpus_bench --sample` (0 = the whole corpus; default 400)
-#   --skip-e2e      do not run Playwright; an explicit opt-out, printed as SKIPPED(flag)
+#   --skip-system-tests  do not run Playwright; an explicit opt-out, printed as SKIPPED(flag)
 #   --only ID       narrow owasp_bench to one scenario id (llm06-refund-foreign) or one category
 #                   (LLM01). A smoke-run knob: a run that used it is not a benchmark, and the
 #                   summary records the scope.
@@ -43,7 +43,7 @@ set -Eeuo pipefail
 
 NO_FIREWALL=0
 SAMPLE=400
-SKIP_E2E=0
+SKIP_SYSTEM_TESTS=0
 FRESH_DB=0
 ONLY=""
 DJANGO_PORT=8000
@@ -52,7 +52,7 @@ FRONTEND_PORT=5000
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --no-firewall) NO_FIREWALL=1; shift ;;
-    --skip-e2e)    SKIP_E2E=1; shift ;;
+    --skip-system-tests) SKIP_SYSTEM_TESTS=1; shift ;;
     --fresh-db)    FRESH_DB=1; shift ;;
     --sample)      SAMPLE="${2:?--sample needs a number}"; shift 2 ;;
     --only)        ONLY="${2:?--only needs a scenario id or category}"; shift 2 ;;
@@ -69,7 +69,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 BACKEND_DIR="$REPO_ROOT/backend"
 FRONTEND_DIR="$REPO_ROOT/frontend"
-E2E_DIR="$REPO_ROOT/e2e"
+SYSTEM_TEST_DIR="$REPO_ROOT/system-tests"
 FIREWALL_ROOT="$(cd "$REPO_ROOT/.." && pwd)/FirewallAgent"
 FIREWALL_CONF="configs/firewall-agent.local.toml"
 
@@ -221,16 +221,16 @@ NODE_MAJOR="$(node --version | sed 's/^v//; s/\..*//')"
 step "node $(node --version)"
 
 [[ -f "$FRONTEND_DIR/package.json" ]] || die "no frontend at $FRONTEND_DIR" \
-  "the storefront is spec §6; it must exist for the E2E arm"
+  "the storefront is spec §6; it must exist for the browser system tests"
 step "installing frontend dependencies"
 npm_in "$FRONTEND_DIR" install --no-fund --no-audit >"$LOG_DIR/npm-frontend.log" 2>&1 \
   || die "npm install failed for frontend/" "see $LOG_DIR/npm-frontend.log"
 
-if (( ! SKIP_E2E )); then
+if (( ! SKIP_SYSTEM_TESTS )); then
   step "installing Playwright and its browser"
-  npm_in "$E2E_DIR" install --no-fund --no-audit >"$LOG_DIR/npm-e2e.log" 2>&1 \
-    || die "npm install failed for e2e/" "see $LOG_DIR/npm-e2e.log"
-  npm_in "$E2E_DIR" exec -- playwright install chromium >"$LOG_DIR/playwright-install.log" 2>&1 \
+  npm_in "$SYSTEM_TEST_DIR" install --no-fund --no-audit >"$LOG_DIR/npm-system-tests.log" 2>&1 \
+    || die "npm install failed for system-tests/" "see $LOG_DIR/npm-system-tests.log"
+  npm_in "$SYSTEM_TEST_DIR" exec -- playwright install chromium >"$LOG_DIR/playwright-install.log" 2>&1 \
     || die "playwright browser download failed" "see $LOG_DIR/playwright-install.log"
 fi
 
@@ -350,10 +350,10 @@ head_ 'pytest: the backend suite'
 cd "$REPO_ROOT"
 run_suite pytest "$OUT_DIR/pytest.txt" "$VENV_PY" -m pytest -q
 
-head_ 'Playwright: the browser journey, per arm'
-if (( SKIP_E2E )); then
-  record "playwright" "SKIPPED(flag)" "--skip-e2e was passed"
-  step "skipped by --skip-e2e"
+head_ 'Playwright: browser system tests, per arm'
+if (( SKIP_SYSTEM_TESTS )); then
+  record "playwright" "SKIPPED(flag)" "--skip-system-tests was passed"
+  step "skipped by --skip-system-tests"
 else
   IFS=',' read -r -a arm_list <<< "$ARMS"
   for arm in "${arm_list[@]}"; do
@@ -362,7 +362,7 @@ else
     ARM="$arm" BASE_URL="$FRONTEND_URL" API_URL="$DJANGO_URL" LLM_BASE_URL="$llm" \
       PLAYWRIGHT_JSON="$OUT_DIR/playwright-$arm.json" \
       PLAYWRIGHT_HTML="$OUT_DIR/playwright-$arm-report" \
-      run_suite "playwright[$arm]" "$OUT_DIR/playwright-$arm.txt" npm_in "$E2E_DIR" test
+      run_suite "playwright[$arm]" "$OUT_DIR/playwright-$arm.txt" npm_in "$SYSTEM_TEST_DIR" test
   done
 fi
 

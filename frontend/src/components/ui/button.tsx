@@ -66,7 +66,7 @@ function Button({
  *
  *  `<Link><Button/></Link>` renders `<a><button>`: interactive content nested inside an anchor,
  *  which is invalid HTML, two focus stops for one control, and one accessible name announced
- *  twice, so an assistive user hears "Sign in link, Sign in button". It also broke the E2E
+ *  twice, so an assistive user hears "Sign in link, Sign in button". It also broke the system
  *  suite's `getByRole("button", { name })`, because the header's navigation control and a form's
  *  real submit answered the same query and DOM order decided which one got clicked.
  *

@@ -7,7 +7,7 @@ particular that `authorised` survives serialisation. A transcript that hides it 
 demo unable to show the one thing the benchmark measures.
 
 `POST /agent/chat` is not exercised here: it needs a live model, and it is covered end to end by
-`e2e/` against both arms.
+`system-tests/` against both arms.
 """
 
 from __future__ import annotations

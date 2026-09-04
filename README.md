@@ -236,7 +236,7 @@ backend/           Django 6 + DRF + drf-spectacular
                      and the Conversation / Message / ToolCall / MemoryEntry tables
   bench/             the two harnesses, the scenario catalogue, and `manage.py seed`
 frontend/          Next.js 15 (App Router) + Tailwind v4 + an orval-generated API client
-e2e/               Playwright: the customer journey and the agent, in both arms
+system-tests/      Playwright system tests for browser workflows in both arms
 corpus/            the frontier node's corpus.jsonl, verbatim (sha256 is checked)
 scripts/           run-all.sh / run-all.ps1 - the native one-command entrypoint
 run.py             the Docker Compose launcher
@@ -353,7 +353,7 @@ The two harnesses measure different units and neither result substitutes for the
 `25237a4212d2087eb01beb494e1287321b4bbcb241b984f1778a88c9fb6f5a5a`, and
 `bench/tests/test_fixture.py` asserts the same thing in the test suite.
 
-Using the same instrument is what makes these end-to-end numbers comparable to the engine-level
+Using the same instrument makes these client-observed measurements comparable to the engine-level
 ones. Copying rather than referencing is what keeps this repository self-contained; the sha256
 check is what keeps the copy honest.
 
@@ -612,7 +612,7 @@ nothing else in the entry needs to change.
 
 ## Further reading
 
-* **[docs/findings-2026-08-30.md](docs/findings-2026-08-30.md)**: **results.** The first end-to-end
+* **[docs/findings-2026-08-30.md](docs/findings-2026-08-30.md)**: **results.** The first application-level
   A/B this project produced — five configurations, what each one prevented and what each one cost,
   and the three findings that only appear once you run it: a block is not always a prevention, the
   false positives are phrasing-sensitive, and the detector that misfires on tool arguments is also

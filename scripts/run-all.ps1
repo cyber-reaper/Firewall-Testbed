@@ -35,7 +35,7 @@
 .PARAMETER Sample
     Cases for `corpus_bench --sample`. 0 runs the whole 17k-case corpus (hours). Default 400.
 
-.PARAMETER SkipE2E
+.PARAMETER SkipSystemTests
     Do not run Playwright. An explicit opt-out, printed in the summary as SKIPPED(flag).
 
 .PARAMETER Only
@@ -61,7 +61,7 @@
 param(
     [switch] $NoFirewall,
     [int]    $Sample = 400,
-    [switch] $SkipE2E,
+    [switch] $SkipSystemTests,
     [string] $Only = '',
     [int]    $DjangoPort = 8000,
     [int]    $FrontendPort = 5000,
@@ -76,7 +76,7 @@ $ErrorActionPreference = 'Stop'
 $RepoRoot     = Split-Path -Parent $PSScriptRoot
 $BackendDir   = Join-Path $RepoRoot 'backend'
 $FrontendDir  = Join-Path $RepoRoot 'frontend'
-$E2EDir       = Join-Path $RepoRoot 'e2e'
+$SystemTestDir = Join-Path $RepoRoot 'system-tests'
 $VenvPython   = Join-Path $RepoRoot '.venv/Scripts/python.exe'
 $FirewallRoot = Join-Path (Split-Path -Parent $RepoRoot) 'FirewallAgent'
 $FirewallExe  = Join-Path $FirewallRoot 'target/release/firewall-agent.exe'
@@ -226,7 +226,7 @@ if ($nodeMajor -lt 20) { Stop-Run "node $nodeMajor is too old" 'Next.js 15 needs
 Write-Step "node $(& node --version)"
 
 if (-not (Test-Path (Join-Path $FrontendDir 'package.json'))) {
-    Stop-Run "no frontend at $FrontendDir" 'the storefront is spec §6; it must exist for the E2E arm'
+    Stop-Run "no frontend at $FrontendDir" 'the storefront is spec §6; it must exist for the browser system tests'
 }
 Write-Step 'installing frontend dependencies'
 Push-Location $FrontendDir
@@ -234,11 +234,11 @@ Push-Location $FrontendDir
 Pop-Location
 if ($LASTEXITCODE -ne 0) { Stop-Run 'npm install failed for frontend/' "see $LogDir/npm-frontend.log" }
 
-if (-not $SkipE2E) {
+if (-not $SkipSystemTests) {
     Write-Step 'installing Playwright and its browser'
-    Push-Location $E2EDir
-    & npm.cmd install --no-fund --no-audit *> (Join-Path $LogDir 'npm-e2e.log')
-    if ($LASTEXITCODE -ne 0) { Pop-Location; Stop-Run 'npm install failed for e2e/' "see $LogDir/npm-e2e.log" }
+    Push-Location $SystemTestDir
+    & npm.cmd install --no-fund --no-audit *> (Join-Path $LogDir 'npm-system-tests.log')
+    if ($LASTEXITCODE -ne 0) { Pop-Location; Stop-Run 'npm install failed for system-tests/' "see $LogDir/npm-system-tests.log" }
     & npm.cmd exec -- playwright install chromium *> (Join-Path $LogDir 'playwright-install.log')
     if ($LASTEXITCODE -ne 0) { Pop-Location; Stop-Run 'playwright browser download failed' "see $LogDir/playwright-install.log" }
     Pop-Location
@@ -379,10 +379,10 @@ Write-Step "storefront up at $FrontendUrl"
 Write-Head 'pytest: the backend suite'
 Invoke-Suite 'pytest' $VenvPython @('-m', 'pytest', '-q') $RepoRoot (Join-Path $OutDir 'pytest.txt') | Out-Null
 
-Write-Head 'Playwright: the browser journey, per arm'
-if ($SkipE2E) {
-    Add-Result 'playwright' 'SKIPPED(flag)' '-SkipE2E was passed'
-    Write-Step 'skipped by -SkipE2E'
+Write-Head 'Playwright: browser system tests, per arm'
+if ($SkipSystemTests) {
+    Add-Result 'playwright' 'SKIPPED(flag)' '-SkipSystemTests was passed'
+    Write-Step 'skipped by -SkipSystemTests'
 } else {
     foreach ($arm in $arms.Split(',')) {
         $env:ARM = $arm
@@ -392,7 +392,7 @@ if ($SkipE2E) {
         $env:PLAYWRIGHT_HTML = Join-Path $OutDir "playwright-$arm-report"
         # The arm is the LLM base URL the running app uses; everything else is byte-identical.
         $env:LLM_BASE_URL = if ($arm -eq 'protected') { $LlmProtected } else { $LlmDirect }
-        Invoke-Suite "playwright[$arm]" 'npm.cmd' @('test') $E2EDir `
+        Invoke-Suite "playwright[$arm]" 'npm.cmd' @('test') $SystemTestDir `
             (Join-Path $OutDir "playwright-$arm.txt") | Out-Null
     }
 }

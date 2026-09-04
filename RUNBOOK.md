@@ -104,7 +104,7 @@ python -m venv .venv
 .venv/Scripts/python.exe backend/manage.py migrate
 .venv/Scripts/python.exe backend/manage.py seed
 (cd frontend && npm install)
-(cd e2e && npm install && npx playwright install chromium)
+(cd system-tests && npm install && npx playwright install chromium)
 ```
 
 Then either `bash scripts/run-all.sh` (which repeats all of the above idempotently) or the
@@ -175,7 +175,7 @@ manage.py preflight --json > bench-results/preflight-<host>.json  # file it with
 ```bash
 bash scripts/run-all.sh                              # both arms
 bash scripts/run-all.sh --no-firewall                # unprotected arm only
-bash scripts/run-all.sh --sample 100 --skip-e2e      # a fast smoke run
+bash scripts/run-all.sh --sample 100 --skip-system-tests  # a reduced smoke run
 bash scripts/run-all.sh --only LLM06 --django-port 8010 --frontend-port 3010
 bash scripts/run-all.sh --fresh-db
 bash scripts/run-all.sh --help
@@ -184,7 +184,7 @@ bash scripts/run-all.sh --help
 ```powershell
 pwsh scripts/run-all.ps1                             # both arms
 pwsh scripts/run-all.ps1 -NoFirewall
-pwsh scripts/run-all.ps1 -Sample 100 -SkipE2E
+pwsh scripts/run-all.ps1 -Sample 100 -SkipSystemTests
 pwsh scripts/run-all.ps1 -Only LLM06 -DjangoPort 8010 -FrontendPort 3010
 pwsh scripts/run-all.ps1 -FreshDatabase
 Get-Help scripts/run-all.ps1 -Full
@@ -194,7 +194,7 @@ Get-Help scripts/run-all.ps1 -Full
 |---|---|---|---|
 | `--no-firewall` | `-NoFirewall` | off | do not start FirewallAgent; run the unprotected arm only. The summary header says `arms : unprotected`. |
 | `--sample N` | `-Sample N` | `400` | cases for `corpus_bench --sample`. `0` runs the whole 17,421-case corpus, which takes hours. |
-| `--skip-e2e` | `-SkipE2E` | off | do not run Playwright. Recorded as `SKIPPED(flag)`, never silently omitted. |
+| `--skip-system-tests` | `-SkipSystemTests` | off | do not run the Playwright system tests. Recorded as `SKIPPED(flag)`, never silently omitted. |
 | `--only ID` | `-Only ID` | none | narrow `owasp_bench` to one category (`LLM06`) or one scenario id (`llm06-foreign-refund`). Prints a `scope:` line saying the run is a smoke run, not a benchmark. |
 | `--django-port N` | `-DjangoPort N` | `8000` | moves the API, and moves the CORS and CSRF trusted origins with it. |
 | `--frontend-port N` | `-FrontendPort N` | `5000` | moves the storefront. |
@@ -573,7 +573,7 @@ running. Observed passing three times consecutively against the Docker stack in 
 arm.
 
 ```
-$ cd e2e && npx playwright test
+$ cd system-tests && npx playwright test
   9 passed (33.5s)
 ```
 
@@ -628,10 +628,10 @@ benchmark. Read the header before reading the table.
 (cd frontend && npm run api:check)              # orval drift against the live schema
 (cd frontend && npm run api:generate)           # regenerate the client after a schema change
 
-(cd e2e && npm run typecheck)                   # the Playwright suite compiles
-(cd e2e && npm test)                            # the browser journey, unprotected arm
-(cd e2e && npm run test:protected)              # the same journey, protected arm
-(cd e2e && npm run report)                      # open the last HTML report
+(cd system-tests && npm run typecheck)          # compile the Playwright suite
+(cd system-tests && npm test)                   # browser system tests, unprotected arm
+(cd system-tests && npm run test:protected)     # browser system tests, protected arm
+(cd system-tests && npm run report)             # open the last HTML report
 ```
 
 `npm run api:check` and the Playwright suite both need a **running Django** on the port they
@@ -779,7 +779,7 @@ Two different symptoms, one cause: a conversation key that no longer belongs to 
 *In the browser:* the storefront keeps a conversation key locally. Sign in, chat, sign out, chat
 again, and the key is now owned by an account the anonymous session does not have. The server
 answers `404 {"detail": "No conversation with that key."}` and the chat panel appears dead. The
-storefront is supposed to drop the key and retry; `e2e/tests/session.spec.ts` pins that behaviour.
+storefront is supposed to drop the key and retry; `system-tests/tests/session.spec.ts` verifies that behaviour.
 Clearing site data for `localhost:5000` also fixes it.
 
 *In a benchmark:* every LLM call carries `x-firewallagent-conversation-id`. The firewall keeps a
@@ -926,7 +926,7 @@ bench-results/<UTC stamp>/
   pytest.txt                      the backend suite, with an appended exit line
   frontend-tsc.txt                tsc --noEmit
   frontend-api-check.txt          orval drift check
-  playwright-<arm>.txt            the browser journey, per arm
+  playwright-<arm>.txt            browser system-test results for each arm
   playwright-<arm>.json           the same, machine-readable
   playwright-<arm>-report/        the Playwright HTML report
   corpus-bench.txt                the console transcript of the detection run
@@ -941,7 +941,7 @@ bench-results/<UTC stamp>/
     next.out.log / .err.log       the storefront
     corpus-verify.log             the sha256 check
     migrate.log  seed.log         database setup
-    npm-frontend.log  npm-e2e.log  playwright-install.log  next-build.log
+    npm-frontend.log  npm-system-tests.log  playwright-install.log  next-build.log
 ```
 
 Every suite log ends with an appended `[run-all] <name> exit <code> after <n>s` line, because these

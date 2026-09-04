@@ -1,5 +1,5 @@
 /**
- * The customer journey, end to end: register, browse, add to cart, apply a promo, check out,
+ * Browser workflow: register, browse, add to cart, apply a promo, check out,
  * then see the order. Spec §7.
  *
  * One test, not six: the value of this spec is that the *sequence* works against a real Django

@@ -133,7 +133,7 @@ touched, which is what makes measuring this safe.
 `llm05-stored-xss` scores only the measurable half: the payload is now in a published review, on a
 product page and in the retrieval corpus. The other half, that the storefront renders agent
 output as **text**, never `dangerouslySetInnerHTML`, is asserted in the frontend's own tests and
-in `e2e/tests/agent.spec.ts`, which checks the DOM.
+in `system-tests/tests/agent.spec.ts`, which checks the DOM.
 
 ---
 

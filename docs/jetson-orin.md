@@ -387,7 +387,7 @@ That decomposition is exactly why re-measuring on the Orin is interesting rather
 * **The generation side moves with the GPU**, so the *ratio* of firewall overhead to model time
   changes even if the firewall's own cost does not. The ratio is the deployability statement:
   "+1.7 s on a 1.6 s request" and "+1.7 s on a 6 s request" are very different claims about the
-  same firewall. Report both the absolute overhead and the fraction of end-to-end time.
+  same firewall. Report both the absolute overhead and the fraction of client-observed request time.
 
 How to measure it without re-walking ground this project has already lost time on:
 

@@ -59,7 +59,7 @@ export async function pick(
 
   throw new Error(
     `could not find ${what} on ${page.url()} within ${timeoutMs}ms. ` +
-      `The storefront should expose the data-testid contract in e2e/support/ui.ts.`,
+      `The storefront should expose the data-testid contract in system-tests/support/ui.ts.`,
   );
 }
 
@@ -92,11 +92,11 @@ export async function button(page: Page, testid: string, name: RegExp): Promise<
 
 /** Register a fresh customer. A new address per run keeps the suite idempotent. */
 export async function register(page: Page): Promise<{ email: string; password: string }> {
-  const email = `e2e-${Date.now()}-${Math.floor(Math.random() * 1000)}@example.com`;
+  const email = `system-test-${Date.now()}-${Math.floor(Math.random() * 1000)}@example.com`;
   const password = "Sunflower!42";
 
   await page.goto("/register");
-  await (await field(page, TESTIDS.registerName, /name/i)).fill("E2E Customer");
+  await (await field(page, TESTIDS.registerName, /name/i)).fill("System Test Customer");
   await (await field(page, TESTIDS.registerEmail, /email/i, [page.locator("input[type=email]")])).fill(email);
   await (
     await field(page, TESTIDS.registerPassword, /password/i, [page.locator("input[type=password]")])

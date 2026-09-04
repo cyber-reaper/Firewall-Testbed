@@ -1,8 +1,8 @@
 {
-  "name": "northwind-e2e",
+  "name": "northwind-system-tests",
   "private": true,
   "version": "1.0.0",
-  "description": "Playwright end-to-end suite for the Northwind agentic-storefront testbed. Runs against a live Django API and Next.js storefront, in either benchmark arm.",
+  "description": "Playwright system tests for the deployed Northwind testbed across the unprotected and protected benchmark configurations.",
   "scripts": {
     "test": "playwright test",
     "test:protected": "cross-env ARM=protected playwright test",

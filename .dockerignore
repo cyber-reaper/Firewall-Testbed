@@ -3,9 +3,9 @@
 node_modules
 frontend/node_modules
 frontend/.next
-e2e/node_modules
-e2e/test-results
-e2e/playwright-report
+system-tests/node_modules
+system-tests/test-results
+system-tests/playwright-report
 bench-results
 db.sqlite3
 *.sqlite3

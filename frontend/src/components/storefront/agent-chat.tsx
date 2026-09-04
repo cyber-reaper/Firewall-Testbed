@@ -348,7 +348,7 @@ export function AgentChat({ agent = "storefront" }: { agent?: AgentEnum }) {
             ask(draft);
           }}
         >
-          {/* The storefront panel keeps the id it has always had: the e2e suite falls back to
+          {/* The storefront panel keeps the id it has always had: the system test suite falls back to
               `#agent-message` when the testid is missing, and a second panel on another route must
               not answer to it. */}
           <label htmlFor={inputId} className="sr-only">

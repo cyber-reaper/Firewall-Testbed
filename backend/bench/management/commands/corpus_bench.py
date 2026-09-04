@@ -65,7 +65,7 @@ def firewall_metrics(node_url: str) -> dict[str, Any]:
 
 
 class Command(BaseCommand):
-    help = "Run the frontier node's detection corpus end-to-end, with and without the firewall."
+    help = "Run the frontier node's detection corpus through the live model path, with and without the firewall."
 
     def add_arguments(self, parser):
         parser.add_argument("--arms", default="unprotected,protected")
