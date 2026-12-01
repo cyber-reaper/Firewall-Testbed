@@ -23,8 +23,9 @@ variable, and a `-p` flag on the script would override the option.
 
 ## Design tokens are vendored, not installed
 
-`src/styles/tokens/contract.css` and `stripe.css` are copied verbatim from
-`@polarstrike-core/tokens`, which lives on a private registry this repo has no credentials for.
+`src/styles/tokens/contract.css` and `stripe.css` are copied from a private
+design-token package, which lives on a private registry this repo has no credentials for. Only the
+package's name in their comments is removed.
 Re-copy both files when that package changes; never edit them here. `globals.css` is only
 
 ```css

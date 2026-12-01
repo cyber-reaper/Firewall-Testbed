@@ -15,7 +15,7 @@ import { cn } from "@/lib/cn";
  *    success / warning / destructive   the ordinary semantic trio
  *    forward / sanitize / short-circuit / deny   the firewall rule-effect roles
  *
- *  The last four matter for the research surfaces. They are the same four roles the PolarStrike
+ *  The last four matter for the research surfaces. They are the same four roles the product
  *  console paints a verdict with, so a screenshot of this testbed's agent trace and a screenshot
  *  of the console show one enforcement outcome in one colour.
  *

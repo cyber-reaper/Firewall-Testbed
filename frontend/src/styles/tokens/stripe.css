@@ -1,17 +1,16 @@
-/* VENDORED — copied verbatim from `@polarstrike-core/tokens` (src/stripe.css).
-   That package lives on PolarStrike's private npm registry, which this testbed has no credentials
-   for, so the token files are copied into the repo instead of installed. They are NOT edited here:
-   re-copy both `contract.css` and `stripe.css` whenever the upstream package changes, or this
-   surface drifts from every other PolarStrike surface. Source of truth:
-   polarstrike-console-core/packages/tokens/src/stripe.css */
+/* VENDORED — copied from a private design-token package (src/stripe.css). Only the package's name
+   in the comments is removed. It lives on a private npm registry, which this testbed has no
+   credentials for, so the token files are copied into the repo instead of installed. They are NOT
+   edited here otherwise: re-copy both `contract.css` and `stripe.css` whenever the upstream package
+   changes, or this surface drifts from every other surface that uses them. */
 
-/* @polarstrike-core/tokens/stripe.css — the EDITORIAL "paper" look (cloud + website).
-   Fills the shared contract (contract.css) with PolarStrike editorial values:
+/* stripe.css — the EDITORIAL "paper" look (cloud + website).
+   Fills the shared contract (contract.css) with the editorial values:
    Stripe-grade execution — white/paper surfaces, compass-blue accent, engineered-
    tight radius, fluid IBM Plex display ramp, soft paper elevation. Deep "space"
    #070a12 lives only where a hero/signature calls it. Import AFTER Tailwind:
        @import "tailwindcss";
-       @import "@polarstrike-core/tokens/stripe.css"; */
+       @import ".../tokens/stripe.css"; */
 
 @import "./contract.css";
 

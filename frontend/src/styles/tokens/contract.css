@@ -1,19 +1,18 @@
-/* VENDORED — copied verbatim from `@polarstrike-core/tokens` (src/contract.css).
-   That package lives on PolarStrike's private npm registry, which this testbed has no credentials
-   for, so the token files are copied into the repo instead of installed. They are NOT edited here:
-   re-copy both `contract.css` and `stripe.css` whenever the upstream package changes, or this
-   surface drifts from every other PolarStrike surface. Source of truth:
-   polarstrike-console-core/packages/tokens/src/contract.css */
+/* VENDORED — copied from a private design-token package (src/contract.css). Only the package's name
+   in the comments is removed. It lives on a private npm registry, which this testbed has no
+   credentials for, so the token files are copied into the repo instead of installed. They are NOT
+   edited here otherwise: re-copy both `contract.css` and `stripe.css` whenever the upstream package
+   changes, or this surface drifts from every other surface that uses them. */
 
-/* @polarstrike-core/tokens — the SHARED TOKEN CONTRACT.
+/* The SHARED TOKEN CONTRACT.
    ─────────────────────────────────────────────────────────────────────────
-   The single vocabulary every PolarStrike surface speaks: the Tailwind `@theme`
+   The single vocabulary every surface speaks: the Tailwind `@theme`
    mapping (semantic name → runtime CSS var) plus the shared utilities. It holds
    NO values.
 
    A surface picks its LOOK by loading exactly one value file that fills this in:
-       @import "@polarstrike-core/tokens/carbon.css";   (product console — Carbon)
-       @import "@polarstrike-core/tokens/stripe.css";   (cloud / website — editorial "paper")
+       @import ".../tokens/carbon.css";   (product console — Carbon)
+       @import ".../tokens/stripe.css";   (cloud / website — editorial "paper")
 
    Colours, radius and elevation indirect through runtime vars (var(--primary),
    var(--radius), var(--elevation-*)), so the SAME component set renders either

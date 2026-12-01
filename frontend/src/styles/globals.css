@@ -11,7 +11,7 @@
 
 /* ── Sidebar surface ──────────────────────────────────────────────────────────────────────────
  * `contract.css` maps `--color-sidebar-*` into the Tailwind theme, but `stripe.css` never
- * supplies the values, because no PolarStrike editorial surface had a sidebar until the staff
+ * supplies the values, because no editorial surface had a sidebar until the staff
  * console here needed one. The shadcn CLI fills that gap by writing eight literal slate HSL
  * values into this file, which is the one thing a token system exists to prevent: they do not
  * move with the theme, they ignore a `[data-product]` scope, and they are a second grey that
